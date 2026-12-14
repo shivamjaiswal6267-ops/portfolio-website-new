@@ -1376,13 +1376,38 @@ body {
   transition: transform 0.5s ease;
 }
 
-.carousel-card:hover .project-thumb img {
+.project-thumb.is-vertical-thumb {
+  background: #09090d;
+}
+
+.project-thumb.is-vertical-thumb .project-thumb-blur-bg {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  object-fit: cover;
+  filter: blur(14px) brightness(0.42);
+  transform: scale(1.1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.project-thumb.is-vertical-thumb .project-thumb-main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.carousel-card:hover .project-thumb img:not(.project-thumb-blur-bg) {
   transform: scale(1.06);
 }
 
 .play-overlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   background: rgba(0, 0, 0, 0.4);
   display: flex;
   align-items: center;

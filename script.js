@@ -331,8 +331,15 @@
   }
 
   // =========================================================================
-  // CENTRALIZED PROJECTS DATA (DYNAMIC FETCH FROM data/projects.json)
+  // CENTRALIZED PROJECTS DATA (GOOGLE SHEET LIVE SYNC + JSON FALLBACK)
   // =========================================================================
+  const PORTFOLIO_SHEET_CONFIG = {
+    // Paste your Google Sheet URL or Sheet ID below (Share Sheet as "Anyone with the link -> Viewer")
+    sheetUrlOrId: '16kV2ORI8kQnHOfw2lNAN56YMZxXqOtAXmJ5dnv26uFM',
+    // Optional tab name inside the Google Sheet (leave empty for the first sheet)
+    sheetName: ''
+  };
+
   const defaultProjectsData = [
     {
       "id": 1,
@@ -342,6 +349,7 @@
       "description": "High-converting AI commercial reel crafted for vintage combo brand with dynamic product pacing, custom sound design, and viral retention.",
       "youtubeId": "H0g3pCASyz4",
       "thumbnail": "images/ai-commercial-1.webp",
+      "showInCarousel": true,
       "tags": ["AI Commercial", "Premiere Pro", "Branding", "Reel"]
     },
     {
@@ -352,6 +360,7 @@
       "description": "Clean, engaging AI talking head reel with retention-focused editing, synchronized kinetic captions, and seamless audio enhancement.",
       "youtubeId": "cIppQuO4TdE",
       "thumbnail": "images/ai-commercial-2.webp",
+      "showInCarousel": true,
       "tags": ["AI Talking Head", "Reels", "Video Editing", "Content"]
     },
     {
@@ -362,6 +371,7 @@
       "description": "Story-driven AI short film utilizing full AI workflow generation, custom cinematic narrative, character consistency, and sound design in Premiere Pro.",
       "youtubeId": "VJKznoS4TIo",
       "thumbnail": "https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg",
+      "showInCarousel": true,
       "tags": ["AI Film", "Storytelling", "Premiere Pro", "Cinematic"]
     },
     {
@@ -372,6 +382,7 @@
       "description": "High-impact compact app tutorial with custom script, ElevenLabs voiceover, engaging pacing, and clear CTA breakdown.",
       "youtubeId": "aNH3TN466LU",
       "thumbnail": "https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg",
+      "showInCarousel": true,
       "tags": ["App Tutorial", "ElevenLabs", "Premiere Pro", "Scriptwriting"]
     },
     {
@@ -382,6 +393,7 @@
       "description": "Full AI-generated promotional short film for Shubh Computer Education. Custom script, AI character synthesis, ElevenLabs voiceover, and sound design.",
       "youtubeId": "ovGpENKV_Yc",
       "thumbnail": "images/scholarship-promotion-ai.webp",
+      "showInCarousel": true,
       "tags": ["AI Short Film", "Promotion", "Scriptwriting", "Voiceover"]
     },
     {
@@ -392,6 +404,7 @@
       "description": "Comprehensive breakdown of high-converting AI commercial advantages for businesses, brand storytelling, and full-funnel advertisement mastery.",
       "youtubeId": "ZQwVLIkF0cQ",
       "thumbnail": "images/gig-showreel.webp",
+      "showInCarousel": false,
       "tags": ["AI Commercial", "Showreel", "Client Service", "Voiceover"]
     },
     {
@@ -402,6 +415,7 @@
       "description": "Comprehensive app tutorial featuring high-impact screen recording, custom After Effects motion graphics, original voiceover, and engaging CTA pacing.",
       "youtubeId": "HRAMQcXxt9I",
       "thumbnail": "https://img.youtube.com/vi/HRAMQcXxt9I/maxresdefault.jpg",
+      "showInCarousel": false,
       "tags": ["After Effects", "Motion Graphics", "Voiceover", "AI Video"]
     },
     {
@@ -412,6 +426,7 @@
       "description": "100% AI-generated commercial video crafted for client gigs. Scriptwriting, ElevenLabs cinematic voiceover, custom prompt engineering, and Premiere Pro mastering.",
       "youtubeId": "ckwfOdij-uQ",
       "thumbnail": "https://img.youtube.com/vi/ckwfOdij-uQ/maxresdefault.jpg",
+      "showInCarousel": false,
       "tags": ["AI Video", "Premiere Pro", "ElevenLabs", "Commercial"]
     },
     {
@@ -422,6 +437,7 @@
       "description": "Full AI-generated narrative commercial. Concept, scriptwriting, AI character synthesis, Premiere Pro editing, and After Effects sound design.",
       "youtubeId": "RmndE-qelJ8",
       "thumbnail": "images/kjsst-mobile-finance.webp",
+      "showInCarousel": false,
       "tags": ["AI Short Film", "Premiere Pro", "After Effects", "Direction"]
     },
     {
@@ -432,6 +448,7 @@
       "description": "13-second high-energy kinetic intro & fashion montage for New Kumar Collection. Custom typography, 3D motion graphics, and chemical VFX in After Effects.",
       "youtubeId": "XOiF_tvb0xo",
       "thumbnail": "images/breaking-bad-montage.webp",
+      "showInCarousel": false,
       "tags": ["After Effects", "Motion Graphics", "Typography", "VFX"]
     },
     {
@@ -442,33 +459,261 @@
       "description": "High-impact commercial video for KMR Wholesale Electronics. AI image synthesis, product compositing, dynamic typography, and pacing.",
       "youtubeId": "bACz4j1bdJg",
       "thumbnail": "images/kmr-wholesale.webp",
+      "showInCarousel": false,
       "tags": ["AI Commercial", "Premiere Pro", "Compositing", "E-commerce"]
     }
   ];
 
   window.projectsData = defaultProjectsData;
 
-  function createProjectCardHTML(item, isCarousel = false) {
-    const rawThumb = item.thumbnail || '';
-    let thumbSrc = rawThumb;
-    if (rawThumb && !rawThumb.startsWith('http')) {
-      thumbSrc = 'images/' + rawThumb.replace(/^(\/?public\/?|\/?images\/)+/, '');
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function extractGoogleSheetId(input) {
+    const raw = String(input || '').trim();
+    if (!raw) return '';
+    const urlMatch = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    if (urlMatch) return urlMatch[1];
+    return /^[a-zA-Z0-9_-]{20,}$/.test(raw) ? raw : '';
+  }
+
+  function extractYouTubeInfo(urlOrId) {
+    const raw = String(urlOrId || '').trim();
+    if (!raw) return { youtubeId: '', isShortsUrl: false };
+
+    const isShortsUrl = /\/shorts\//i.test(raw);
+    const patterns = [
+      /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/i,
+      /[?&]v=([a-zA-Z0-9_-]{11})/i,
+      /youtu\.be\/([a-zA-Z0-9_-]{11})/i,
+      /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/i,
+      /^([a-zA-Z0-9_-]{11})$/
+    ];
+
+    for (const pattern of patterns) {
+      const match = raw.match(pattern);
+      if (match && match[1]) {
+        return { youtubeId: match[1], isShortsUrl };
+      }
     }
-    const catSlug = item.categorySlug || 'ai-video editing';
-    const tagSpans = (item.tags || []).map(t => `<span>${t}</span>`).join('');
+    return { youtubeId: raw, isShortsUrl };
+  }
+
+  function normalizeCategorySlugs(rawCategories, rawTags, rawBadge) {
+    const combined = [rawCategories, rawTags, rawBadge]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    if (/\b(all|all work|sab|sab kuch|everything)\b/.test(combined)) {
+      return 'ai-video editing motion scripting';
+    }
+
+    const slugs = new Set();
+    if (/(ai[\s\-_]*video|ai[\s\-_]*(commercial|short|film|reel|ad)|veo|elevenlabs|\bai\b)/.test(combined)) {
+      slugs.add('ai-video');
+    }
+    if (/(video[\s\-_]*edit|editing|edit|reel|cut|footage|premiere|tutorial)/.test(combined)) {
+      slugs.add('editing');
+    }
+    if (/(motion[\s\-_]*graphic|motion|vfx|3d|kinetic|after[\s\-_]*effects|animation)/.test(combined)) {
+      slugs.add('motion');
+    }
+    if (/(script[\s\-_]*writ|scripting|script|story|narrative|copy)/.test(combined)) {
+      slugs.add('scripting');
+    }
+
+    if (slugs.size === 0) {
+      return 'ai-video editing';
+    }
+    return Array.from(slugs).join(' ');
+  }
+
+  function inferBadgeLabel(rawBadge, categorySlug) {
+    const cleaned = String(rawBadge || '').trim();
+    if (cleaned) return cleaned.toUpperCase();
+    if (categorySlug.includes('motion') && !categorySlug.includes('ai-video')) return 'MOTION GRAPHICS';
+    if (categorySlug.includes('scripting') && categorySlug.includes('ai-video')) return 'AI SHORT FILM';
+    if (categorySlug.includes('ai-video')) return 'AI COMMERCIAL';
+    if (categorySlug.includes('scripting')) return 'SCRIPT & STORY';
+    return 'VIDEO EDITING';
+  }
+
+  function parseShowInCarousel(rawPlacement) {
+    const val = String(rawPlacement || '').trim().toLowerCase();
+    if (!val) return false;
+    return /(yes|true|1|carousel|loop|both|featured|home|show)/.test(val) && !/^(no|false|0|all only|modal only)$/.test(val);
+  }
+
+  function parseIsVertical(rawFormat, isShortsUrl, customThumb) {
+    const fmt = String(rawFormat || '').trim().toLowerCase();
+    if (/^(long|16:9|16:09|landscape|wide|horizontal)$/.test(fmt)) return false;
+    if (/(shorts|short|reel|vertical|portrait|0?9:16)/.test(fmt)) return true;
+    return Boolean(isShortsUrl && !customThumb);
+  }
+
+  function resolveThumbnailSrc(rawThumb, youtubeId) {
+    const cleaned = String(rawThumb || '').trim();
+    if (cleaned) {
+      if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) return cleaned;
+      return 'images/' + cleaned.replace(/^(\/?public\/?|\/?images\/)+/, '');
+    }
+    if (!youtubeId) return '';
+    // Always try maxresdefault first so custom-uploaded YouTube & Shorts thumbnails display properly
+    return `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`;
+  }
+
+  function fetchYouTubeOEmbed(youtubeId) {
+    const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + youtubeId)}&format=json`;
+    return fetch(oembedUrl)
+      .then(res => (res.ok ? res.json() : null))
+      .catch(() => null);
+  }
+
+  function enrichMissingYouTubeMetadata(items) {
+    const needsLookup = items.filter(item => item.needsTitleLookup || item.needsDescLookup);
+    if (needsLookup.length === 0) return Promise.resolve(items);
+
+    return Promise.all(
+      items.map(item => {
+        if (!item.needsTitleLookup && !item.needsDescLookup) return Promise.resolve(item);
+        return fetchYouTubeOEmbed(item.youtubeId).then(meta => {
+          const ytTitle = meta && meta.title ? String(meta.title).trim() : '';
+          if (item.needsTitleLookup && ytTitle) {
+            item.title = ytTitle;
+          }
+          if (item.needsDescLookup) {
+            const label = ytTitle || item.title;
+            const author = meta && meta.author_name ? ` by ${String(meta.author_name).trim()}` : '';
+            item.description = (label && label !== 'Featured Video Project')
+              ? `${label}${author} — crafted for high audience retention, crisp pacing, and visual impact.`
+              : 'High-impact video production tailored for audience retention and brand conversion.';
+          }
+          delete item.needsTitleLookup;
+          delete item.needsDescLookup;
+          return item;
+        });
+      })
+    );
+  }
+
+  function parseGoogleSheetGviz(responseText) {
+    const jsonStart = responseText.indexOf('{');
+    const jsonEnd = responseText.lastIndexOf('}');
+    if (jsonStart === -1 || jsonEnd === -1) throw new Error('Invalid Google Sheet response');
+
+    const payload = JSON.parse(responseText.slice(jsonStart, jsonEnd + 1));
+    const table = payload && payload.table;
+    if (!table || !Array.isArray(table.cols) || !Array.isArray(table.rows)) return [];
+
+    const getCell = (row, idx) => {
+      if (idx < 0 || !row || !row.c || !row.c[idx]) return '';
+      const cell = row.c[idx];
+      return String(cell.v !== null && cell.v !== undefined ? cell.v : (cell.f || '')).trim();
+    };
+
+    let dataRows = table.rows;
+    let headers = table.cols.map(c => String((c && c.label) || '').trim().toLowerCase());
+
+    // Fallback: if Google gviz didn't extract labels into cols, treat row 0 as headers
+    if (headers.every(h => !h) && dataRows.length > 0) {
+      headers = table.cols.map((_, idx) => getCell(dataRows[0], idx).toLowerCase());
+      dataRows = dataRows.slice(1);
+    }
+
+    const findColIndex = (candidates) => {
+      const exactIdx = headers.findIndex(h => candidates.some(c => h === c));
+      if (exactIdx !== -1) return exactIdx;
+      return headers.findIndex(h => candidates.some(c => h.includes(c)));
+    };
+
+    const idxTitle = findColIndex(['title', 'project title', 'video title', 'name']);
+    const idxBadge = findColIndex(['badge', 'category label', 'label']);
+    const idxCategories = findColIndex(['categories', 'filter categories', 'category', 'filter', 'type']);
+    const idxYouTube = findColIndex(['youtubelink', 'youtube link', 'youtube id', 'youtubeid', 'video link', 'youtube', 'link', 'url']);
+    const idxFormat = findColIndex(['format', 'aspect', 'ratio', 'orientation']);
+    const idxPlacement = findColIndex(['placement', 'showincarousel', 'show in carousel', 'carousel', 'loop']);
+    const idxThumb = findColIndex(['thumbnail', 'custom thumbnail', 'thumb', 'image']);
+    const idxDesc = findColIndex(['description', 'desc', 'details']);
+    const idxTags = findColIndex(['tags', 'tech tags', 'skills']);
+
+    const items = [];
+    dataRows.forEach((row, i) => {
+      const rawTitle = getCell(row, idxTitle);
+      const rawYouTube = getCell(row, idxYouTube);
+      if (!rawTitle && !rawYouTube) return;
+
+      const { youtubeId, isShortsUrl } = extractYouTubeInfo(rawYouTube);
+      if (!youtubeId) return;
+
+      const rawCategories = getCell(row, idxCategories);
+      const rawBadge = getCell(row, idxBadge);
+      const rawTags = getCell(row, idxTags);
+      const rawFormat = getCell(row, idxFormat);
+      const rawPlacement = getCell(row, idxPlacement);
+      const rawThumb = getCell(row, idxThumb);
+      const rawDesc = getCell(row, idxDesc);
+
+      const categorySlug = normalizeCategorySlugs(rawCategories, rawTags, rawBadge);
+      const category = inferBadgeLabel(rawBadge, categorySlug);
+      const isVertical = parseIsVertical(rawFormat, isShortsUrl, rawThumb);
+      const tags = rawTags
+        ? rawTags.split(',').map(t => t.trim()).filter(Boolean)
+        : categorySlug.split(' ').map(s => s.toUpperCase());
+
+      items.push({
+        id: i + 1,
+        title: rawTitle || 'Featured Video Project',
+        category,
+        categorySlug,
+        description: rawDesc || 'High-impact video production tailored for audience retention and brand conversion.',
+        youtubeId,
+        thumbnail: rawThumb,
+        isVertical,
+        showInCarousel: parseShowInCarousel(rawPlacement),
+        tags,
+        needsTitleLookup: !rawTitle,
+        needsDescLookup: !rawDesc
+      });
+    });
+
+    return items;
+  }
+
+  function createProjectCardHTML(item, isCarousel = false) {
+    const isVertical = Boolean(item.isVertical);
+    const thumbSrc = resolveThumbnailSrc(item.thumbnail, item.youtubeId);
+    const fallbackSrc = `https://img.youtube.com/vi/${escapeHtml(item.youtubeId)}/hqdefault.jpg`;
+    const catSlug = escapeHtml(item.categorySlug || 'ai-video editing');
+    const titleSafe = escapeHtml(item.title);
+    const categorySafe = escapeHtml(item.category);
+    const descSafe = escapeHtml(item.description);
+    const ytIdSafe = escapeHtml(item.youtubeId);
+    const tagSpans = (item.tags || []).map(t => `<span>${escapeHtml(t)}</span>`).join('');
+
+    const thumbInnerHTML = isVertical
+      ? `<img class="project-thumb-blur-bg" src="${escapeHtml(thumbSrc)}" loading="lazy" decoding="async" aria-hidden="true" alt="" onerror="this.src='${fallbackSrc}'">
+         <img class="project-thumb-main" src="${escapeHtml(thumbSrc)}" loading="lazy" decoding="async" onerror="this.src='${fallbackSrc}'" alt="${titleSafe}">`
+      : `<img src="${escapeHtml(thumbSrc)}" loading="lazy" decoding="async" onerror="this.src='${fallbackSrc}'" alt="${titleSafe}">`;
 
     return `
-      <div class="project-card ${isCarousel ? 'carousel-card' : 'modal-project-card'}" data-id="${item.id}" data-category="${catSlug}" data-youtube-id="${item.youtubeId}">
-        <div class="project-thumb">
-          <img src="${thumbSrc}" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/${item.youtubeId}/hqdefault.jpg'" alt="${item.title}">
+      <div class="project-card ${isCarousel ? 'carousel-card' : 'modal-project-card'}" data-id="${escapeHtml(item.id)}" data-category="${catSlug}" data-youtube-id="${ytIdSafe}">
+        <div class="project-thumb${isVertical ? ' is-vertical-thumb' : ''}">
+          ${thumbInnerHTML}
           <div class="play-overlay">
             <span class="play-btn">▶</span>
           </div>
         </div>
         <div class="project-body">
-          <span class="project-tag">${item.category}</span>
-          <h3 class="project-title">${item.title}</h3>
-          <p class="project-desc">${item.description}</p>
+          <span class="project-tag">${categorySafe}</span>
+          <h3 class="project-title">${titleSafe}</h3>
+          <p class="project-desc">${descSafe}</p>
           <div class="project-tech-tags">
             ${tagSpans}
           </div>
@@ -477,7 +722,7 @@
     `;
   }
 
-  function loadAndRenderProjectsData() {
+  function loadProjectsFromJsonFallback() {
     fetch('data/projects.json')
       .then(res => {
         if (!res.ok) throw new Error('Fetch failed');
@@ -494,8 +739,52 @@
       .catch(() => {
         fetch('projects.json')
           .then(res => res.json())
-          .then(data => renderAllProjects(data))
+          .then(data => {
+            if (Array.isArray(data) && data.length > 0) {
+              window.projectsData = data;
+              renderAllProjects(data);
+            } else {
+              renderAllProjects(defaultProjectsData);
+            }
+          })
           .catch(() => renderAllProjects(defaultProjectsData));
+      });
+  }
+
+  function loadAndRenderProjectsData() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const querySheetId = extractGoogleSheetId(urlParams.get('sheet'));
+    const configSheetId = extractGoogleSheetId(PORTFOLIO_SHEET_CONFIG.sheetUrlOrId);
+    const sheetId = querySheetId || configSheetId;
+
+    if (!sheetId) {
+      loadProjectsFromJsonFallback();
+      return;
+    }
+
+    const sheetParam = PORTFOLIO_SHEET_CONFIG.sheetName
+      ? `&sheet=${encodeURIComponent(PORTFOLIO_SHEET_CONFIG.sheetName)}`
+      : '';
+    const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1${sheetParam}`;
+
+    fetch(gvizUrl)
+      .then(res => {
+        if (!res.ok) throw new Error('Google Sheet fetch failed');
+        return res.text();
+      })
+      .then(text => {
+        const sheetItems = parseGoogleSheetGviz(text);
+        if (Array.isArray(sheetItems) && sheetItems.length > 0) {
+          return enrichMissingYouTubeMetadata(sheetItems).then(enrichedItems => {
+            window.projectsData = enrichedItems;
+            renderAllProjects(enrichedItems);
+          });
+        } else {
+          loadProjectsFromJsonFallback();
+        }
+      })
+      .catch(() => {
+        loadProjectsFromJsonFallback();
       });
   }
 
@@ -504,17 +793,24 @@
     const modalGridEl = document.getElementById('modal-projects-grid');
 
     if (carouselEl) {
-      // Curate carousel to strictly 5 selected videos
-      const carouselVideoIds = [
-        'H0g3pCASyz4',
-        'cIppQuO4TdE',
-        'VJKznoS4TIo',
-        'aNH3TN466LU',
-        'ovGpENKV_Yc'
-      ];
-      const carouselItems = carouselVideoIds
-        .map(id => dataList.find(p => p.youtubeId === id))
-        .filter(Boolean);
+      const explicitCarouselItems = dataList.filter(p => p.showInCarousel === true);
+      let carouselItems = explicitCarouselItems;
+
+      if (carouselItems.length === 0) {
+        const carouselVideoIds = [
+          'H0g3pCASyz4',
+          'cIppQuO4TdE',
+          'VJKznoS4TIo',
+          'aNH3TN466LU',
+          'ovGpENKV_Yc'
+        ];
+        carouselItems = carouselVideoIds
+          .map(id => dataList.find(p => p.youtubeId === id))
+          .filter(Boolean);
+        if (carouselItems.length === 0) {
+          carouselItems = dataList.slice(0, 5);
+        }
+      }
 
       carouselEl.removeAttribute('data-cloned');
       carouselEl.innerHTML = carouselItems.map(item => createProjectCardHTML(item, true)).join('');
@@ -879,20 +1175,24 @@
     window.openProjectsModal = openModal;
     window.closeModal = closeModal;
 
-    if (openBtn) openBtn.addEventListener('click', openModal);
-    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (!modal._modalEventsBound) {
+      if (openBtn) openBtn.addEventListener('click', openModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
-    // Close when clicking outside container
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
+      // Close when clicking outside container
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
 
-    // ESC key close
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.classList.contains('active')) {
-        closeModal();
-      }
-    });
+      // ESC key close
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+          closeModal();
+        }
+      });
+
+      modal._modalEventsBound = true;
+    }
 
     // Category Filters
     const filterTabs = modal.querySelectorAll('.filter-tab');

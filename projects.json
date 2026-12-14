@@ -7,6 +7,7 @@
     "description": "High-converting AI commercial reel crafted for vintage combo brand with dynamic product pacing, custom sound design, and viral retention.",
     "youtubeId": "H0g3pCASyz4",
     "thumbnail": "images/ai-commercial-1.webp",
+    "showInCarousel": true,
     "tags": ["AI Commercial", "Premiere Pro", "Branding", "Reel"]
   },
   {
@@ -17,6 +18,7 @@
     "description": "Clean, engaging AI talking head reel with retention-focused editing, synchronized kinetic captions, and seamless audio enhancement.",
     "youtubeId": "cIppQuO4TdE",
     "thumbnail": "images/ai-commercial-2.webp",
+    "showInCarousel": true,
     "tags": ["AI Talking Head", "Reels", "Video Editing", "Content"]
   },
   {
@@ -27,6 +29,7 @@
     "description": "Story-driven AI short film utilizing full AI workflow generation, custom cinematic narrative, character consistency, and sound design in Premiere Pro.",
     "youtubeId": "VJKznoS4TIo",
     "thumbnail": "https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg",
+    "showInCarousel": true,
     "tags": ["AI Film", "Storytelling", "Premiere Pro", "Cinematic"]
   },
   {
@@ -37,6 +40,7 @@
     "description": "High-impact compact app tutorial with custom script, ElevenLabs voiceover, engaging pacing, and clear CTA breakdown.",
     "youtubeId": "aNH3TN466LU",
     "thumbnail": "https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg",
+    "showInCarousel": true,
     "tags": ["App Tutorial", "ElevenLabs", "Premiere Pro", "Scriptwriting"]
   },
   {
@@ -47,6 +51,7 @@
     "description": "Full AI-generated promotional short film for Shubh Computer Education. Custom script, AI character synthesis, ElevenLabs voiceover, and sound design.",
     "youtubeId": "ovGpENKV_Yc",
     "thumbnail": "images/scholarship-promotion-ai.webp",
+    "showInCarousel": true,
     "tags": ["AI Short Film", "Promotion", "Scriptwriting", "Voiceover"]
   },
   {
@@ -57,6 +62,7 @@
     "description": "Comprehensive breakdown of high-converting AI commercial advantages for businesses, brand storytelling, and full-funnel advertisement mastery.",
     "youtubeId": "ZQwVLIkF0cQ",
     "thumbnail": "images/gig-showreel.webp",
+    "showInCarousel": false,
     "tags": ["AI Commercial", "Showreel", "Client Service", "Voiceover"]
   },
   {
@@ -67,6 +73,7 @@
     "description": "Comprehensive app tutorial featuring high-impact screen recording, custom After Effects motion graphics, original voiceover, and engaging CTA pacing.",
     "youtubeId": "HRAMQcXxt9I",
     "thumbnail": "https://img.youtube.com/vi/HRAMQcXxt9I/maxresdefault.jpg",
+    "showInCarousel": false,
     "tags": ["After Effects", "Motion Graphics", "Voiceover", "AI Video"]
   },
   {
@@ -77,6 +84,7 @@
     "description": "100% AI-generated commercial video crafted for client gigs. Scriptwriting, ElevenLabs cinematic voiceover, custom prompt engineering, and Premiere Pro mastering.",
     "youtubeId": "ckwfOdij-uQ",
     "thumbnail": "https://img.youtube.com/vi/ckwfOdij-uQ/maxresdefault.jpg",
+    "showInCarousel": false,
     "tags": ["AI Video", "Premiere Pro", "ElevenLabs", "Commercial"]
   },
   {
@@ -87,6 +95,7 @@
     "description": "Full AI-generated narrative commercial. Concept, scriptwriting, AI character synthesis, Premiere Pro editing, and After Effects sound design.",
     "youtubeId": "RmndE-qelJ8",
     "thumbnail": "images/kjsst-mobile-finance.webp",
+    "showInCarousel": false,
     "tags": ["AI Short Film", "Premiere Pro", "After Effects", "Direction"]
   },
   {
@@ -97,6 +106,7 @@
     "description": "13-second high-energy kinetic intro & fashion montage for New Kumar Collection. Custom typography, 3D motion graphics, and chemical VFX in After Effects.",
     "youtubeId": "XOiF_tvb0xo",
     "thumbnail": "images/breaking-bad-montage.webp",
+    "showInCarousel": false,
     "tags": ["After Effects", "Motion Graphics", "Typography", "VFX"]
   },
   {
@@ -107,6 +117,7 @@
     "description": "High-impact commercial video for KMR Wholesale Electronics. AI image synthesis, product compositing, dynamic typography, and pacing.",
     "youtubeId": "bACz4j1bdJg",
     "thumbnail": "images/kmr-wholesale.webp",
+    "showInCarousel": false,
     "tags": ["AI Commercial", "Premiere Pro", "Compositing", "E-commerce"]
   }
 ]
