@@ -336,9 +336,13 @@
   const PORTFOLIO_SHEET_CONFIG = {
     // Paste your Google Sheet URL or Sheet ID below (Share Sheet as "Anyone with the link -> Viewer")
     sheetUrlOrId: '16kV2ORI8kQnHOfw2lNAN56YMZxXqOtAXmJ5dnv26uFM',
-    // Optional tab name inside the Google Sheet (leave empty for the first sheet)
-    sheetName: ''
+    // Tab 1 (Projects) — leave empty for the first sheet tab
+    sheetName: '',
+    // Tab 2 (Settings) — optional second tab for variable stats, bio & pricing (Main Name stays locked!)
+    settingsSheetName: 'Settings'
   };
+
+  window.pricingLockRequired = true;
 
   const defaultProjectsData = [
     {
@@ -545,10 +549,15 @@
     return 'VIDEO EDITING';
   }
 
+  function parseIsShowreel(rawPlacement) {
+    return /showreel/i.test(String(rawPlacement || ''));
+  }
+
   function parseShowInCarousel(rawPlacement) {
     const val = String(rawPlacement || '').trim().toLowerCase();
     if (!val) return false;
-    return /(yes|true|1|carousel|loop|both|featured|home|show)/.test(val) && !/^(no|false|0|all only|modal only)$/.test(val);
+    if (/showreel/.test(val) && !/(carousel|loop)/.test(val)) return false;
+    return /(yes|true|1|carousel|loop|both|featured|home)/.test(val) && !/^(no|false|0|all only|modal only)$/.test(val);
   }
 
   function parseIsVertical(rawFormat, isShortsUrl, customThumb) {
@@ -676,6 +685,7 @@
         youtubeId,
         thumbnail: rawThumb,
         isVertical,
+        isShowreel: parseIsShowreel(rawPlacement),
         showInCarousel: parseShowInCarousel(rawPlacement),
         tags,
         needsTitleLookup: !rawTitle,
@@ -751,6 +761,117 @@
       });
   }
 
+  function parseGoogleSheetSettingsGviz(responseText) {
+    const jsonStart = responseText.indexOf('{');
+    const jsonEnd = responseText.lastIndexOf('}');
+    if (jsonStart === -1 || jsonEnd === -1) return null;
+
+    const payload = JSON.parse(responseText.slice(jsonStart, jsonEnd + 1));
+    const table = payload && payload.table;
+    if (!table || !Array.isArray(table.cols) || !Array.isArray(table.rows)) return null;
+
+    const getCell = (row, idx) => {
+      if (idx < 0 || !row || !row.c || !row.c[idx]) return '';
+      const cell = row.c[idx];
+      return String(cell.v !== null && cell.v !== undefined ? cell.v : (cell.f || '')).trim();
+    };
+
+    let dataRows = table.rows;
+    let headers = table.cols.map(c => String((c && c.label) || '').trim().toLowerCase());
+    if (headers.every(h => !h) && dataRows.length > 0) {
+      headers = table.cols.map((_, idx) => getCell(dataRows[0], idx).toLowerCase());
+      dataRows = dataRows.slice(1);
+    }
+
+    // Guard: if Google returned the Projects tab because Settings tab doesn't exist yet, bail safely
+    if (headers.some(h => h.includes('youtubelink') || h.includes('youtube'))) {
+      return null;
+    }
+
+    const idxKey = headers.findIndex(h => h === 'key' || h.includes('key') || h.includes('setting'));
+    const idxValue = headers.findIndex(h => h === 'value' || h.includes('value'));
+    if (idxKey === -1 || idxValue === -1) return null;
+
+    // Anti-resale lock: never allow Main Name or contact identity to be overridden from the Sheet
+    const lockedKeys = new Set([
+      'name', 'main_name', 'brand_name', 'email', 'phone', 'whatsapp',
+      'youtube_url', 'instagram_url', 'fiverr_url', 'copyright'
+    ]);
+
+    const settings = {};
+    dataRows.forEach(row => {
+      const k = getCell(row, idxKey).toLowerCase().replace(/[\s-]+/g, '_');
+      const v = getCell(row, idxValue);
+      if (k && v !== '' && !lockedKeys.has(k)) {
+        settings[k] = v;
+      }
+    });
+
+    return settings;
+  }
+
+  function applyPortfolioSettings(settings) {
+    if (!settings || typeof settings !== 'object') return;
+
+    const setElementsText = (key, text) => {
+      if (!text) return;
+      document.querySelectorAll(`[data-setting="${key}"]`).forEach(el => {
+        el.textContent = text;
+      });
+    };
+
+    const directKeys = [
+      'hero_badge', 'hero_role', 'hero_agency_line', 'hero_tagline', 'hero_subtext',
+      'subscribers', 'total_views', 'client_satisfaction', 'about_heading', 'about_bio',
+      'availability', 'pricing_subtitle',
+      'ai_pkg_title', 'ai_pkg_desc', 'ai_opt1_label', 'ai_opt1_price', 'ai_opt1_sub',
+      'ai_opt2_label', 'ai_opt2_price', 'ai_opt2_sub',
+      'motion_pkg_title', 'motion_pkg_desc', 'motion_30s_price', 'motion_60s_price', 'motion_90s_price',
+      'footage_pkg_title', 'footage_pkg_desc', 'footage_rate_price', 'footage_rate_unit', 'footage_rate_sub'
+    ];
+
+    directKeys.forEach(k => {
+      if (settings[k]) setElementsText(k, settings[k]);
+    });
+
+    if (settings.experience_years) {
+      const exp = settings.experience_years;
+      setElementsText('experience_years', exp);
+      setElementsText('experience_years_label', `${exp} Years`);
+      setElementsText('experience_modal_title', `${exp} Years Career Timeline`);
+    }
+
+    if (settings.subscribers) {
+      setElementsText('subscribers_label', `${settings.subscribers} Subscribers`);
+    }
+
+    if (settings.location) {
+      setElementsText('location', settings.location);
+      setElementsText('location_worldwide', `${settings.location} (Available Worldwide)`);
+    }
+
+    if (settings.pricing_locked !== undefined) {
+      const lockVal = String(settings.pricing_locked).trim().toLowerCase();
+      window.pricingLockRequired = !(/^(no|false|0|unlocked|open|off)$/.test(lockVal));
+      if (typeof window.updatePricingWidgetUI === 'function') {
+        window.updatePricingWidgetUI();
+      }
+    }
+  }
+
+  function loadSettingsFromSheet(sheetId) {
+    if (!sheetId || !PORTFOLIO_SHEET_CONFIG.settingsSheetName) return;
+    const settingsUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(PORTFOLIO_SHEET_CONFIG.settingsSheetName)}`;
+    fetch(settingsUrl)
+      .then(res => (res.ok ? res.text() : null))
+      .then(text => {
+        if (!text) return;
+        const parsed = parseGoogleSheetSettingsGviz(text);
+        if (parsed) applyPortfolioSettings(parsed);
+      })
+      .catch(() => {});
+  }
+
   function loadAndRenderProjectsData() {
     const urlParams = new URLSearchParams(window.location.search);
     const querySheetId = extractGoogleSheetId(urlParams.get('sheet'));
@@ -761,6 +882,8 @@
       loadProjectsFromJsonFallback();
       return;
     }
+
+    loadSettingsFromSheet(sheetId);
 
     const sheetParam = PORTFOLIO_SHEET_CONFIG.sheetName
       ? `&sheet=${encodeURIComponent(PORTFOLIO_SHEET_CONFIG.sheetName)}`
@@ -788,7 +911,31 @@
       });
   }
 
+  function updateHeroShowreelCard(dataList) {
+    const showreelCandidates = dataList.filter(p => p.isShowreel === true);
+    if (showreelCandidates.length === 0) return;
+
+    // Pick the newest/last row marked as Hero Showreel so choosing a new one overrides older ones
+    const activeShowreel = showreelCandidates[showreelCandidates.length - 1];
+    const showcaseCard = document.getElementById('hero-gig-showcase');
+    const thumbImg = document.getElementById('hero-gig-thumb');
+    const titleEl = document.getElementById('hero-gig-title');
+
+    if (showcaseCard && activeShowreel.youtubeId) {
+      showcaseCard.setAttribute('data-youtube-id', activeShowreel.youtubeId);
+    }
+    if (thumbImg && activeShowreel.youtubeId) {
+      thumbImg.src = resolveThumbnailSrc(activeShowreel.thumbnail, activeShowreel.youtubeId);
+      thumbImg.alt = activeShowreel.title || 'Featured Showreel';
+    }
+    if (titleEl && activeShowreel.title) {
+      titleEl.textContent = activeShowreel.title;
+    }
+  }
+
   function renderAllProjects(dataList) {
+    updateHeroShowreelCard(dataList);
+
     const carouselEl = document.getElementById('projects-carousel');
     const modalGridEl = document.getElementById('modal-projects-grid');
 
@@ -1368,7 +1515,7 @@
     const widgetCounter = document.getElementById('pricing-widget-counter');
 
     function isUnlocked() {
-      return localStorage.getItem('hasWatchedVideo') === 'true';
+      return window.pricingLockRequired === false || localStorage.getItem('hasWatchedVideo') === 'true';
     }
 
     function updatePricingWidgetUI() {
@@ -1400,6 +1547,7 @@
       }
     }
 
+    window.updatePricingWidgetUI = updatePricingWidgetUI;
     window.markVideoAsWatched = function() {
       localStorage.setItem('hasWatchedVideo', 'true');
       updatePricingWidgetUI();
@@ -1618,7 +1766,7 @@
       // 5. Pricing Widget Card
       if (e.target.closest('#hero-pricing-widget')) {
         e.preventDefault();
-        if (localStorage.getItem('hasWatchedVideo') === 'true') {
+        if (window.pricingLockRequired === false || localStorage.getItem('hasWatchedVideo') === 'true') {
           const modal = document.getElementById('pricing-modal');
           if (modal) {
             modal.classList.add('active');

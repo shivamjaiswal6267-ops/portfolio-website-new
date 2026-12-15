@@ -119,23 +119,23 @@ function craftHighConvertingAds() {
           <!-- Left Column: Text Content Box -->
           <div class="hero-content-box hero-left-col" style="padding-top: 110px;">
             <div class="greeting-badge">
-              <span>⚡ PREMIUM ADVERTISEMENT CREATOR & AI FILMMAKER</span>
+              <span data-setting="hero_badge">⚡ PREMIUM ADVERTISEMENT CREATOR & AI FILMMAKER</span>
             </div>
             <h1 class="hero-name">
               SHIVAM <span class="text-orange">JAISWAL</span>
             </h1>
             <div class="hero-role-bar">
-              <span class="hero-role">PREMIUM ADVERTISEMENT CREATOR & AI FILMMAKER</span>
+              <span class="hero-role" data-setting="hero_role">PREMIUM ADVERTISEMENT CREATOR & AI FILMMAKER</span>
               <span class="typing-cursor">|</span>
             </div>
             <div class="hero-subrole-badge">
               <span class="subrole-icon">⚡</span>
-              <span>Founder of <strong class="text-orange">ADP (Aapka Digital Partner)</strong> — Digital Marketing Agency</span>
+              <span data-setting="hero_agency_line">Founder of <strong class="text-orange">ADP (Aapka Digital Partner)</strong> — Digital Marketing Agency</span>
             </div>
-            <p class="hero-tagline">
+            <p class="hero-tagline" data-setting="hero_tagline">
               I build high-impact video ads that turn viewers into paying customers.
             </p>
-            <p class="hero-subtext">
+            <p class="hero-subtext" data-setting="hero_subtext">
               Specializing in AI-generated commercials, kinetic motion graphics, and retention-focused video ads for modern brands.
             </p>
 
@@ -152,8 +152,8 @@ function craftHighConvertingAds() {
               </div>
 
               <!-- Experience Badge -->
-              <div class="experience-badge-hero" id="open-experience-modal-btn" title="Click to view 4+ Years Career Timeline">
-                <div class="badge-number">4+</div>
+              <div class="experience-badge-hero" id="open-experience-modal-btn" title="Click to view Career Timeline">
+                <div class="badge-number" data-setting="experience_years">4+</div>
                 <div class="badge-text">
                   <span>YEARS OF</span>
                   <span>EXPERIENCE</span>
@@ -163,19 +163,19 @@ function craftHighConvertingAds() {
             </div>
 
             <!-- Featured Hero Gig Showcase Card (16:9) -->
-            <div class="hero-gig-showcase" data-youtube-id="ZQwVLIkF0cQ" onclick="if(window.openCinemaPlayer) window.openCinemaPlayer('ZQwVLIkF0cQ');">
+            <div class="hero-gig-showcase" id="hero-gig-showcase" data-youtube-id="ZQwVLIkF0cQ">
               <div class="hero-gig-media">
-                <img src="images/gig-showreel.webp" onerror="this.src='https://img.youtube.com/vi/ZQwVLIkF0cQ/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service" class="hero-gig-thumb" fetchpriority="high" decoding="async">
+                <img id="hero-gig-thumb" src="images/gig-showreel.webp" onerror="this.src='https://img.youtube.com/vi/'+(this.closest('[data-youtube-id]')?.getAttribute('data-youtube-id')||'ZQwVLIkF0cQ')+'/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service" class="hero-gig-thumb" fetchpriority="high" decoding="async">
                 <div class="hero-gig-overlay">
-                  <button class="hero-neon-watch-btn" type="button" aria-label="Watch Showreel" onclick="if(window.openCinemaPlayer) { window.openCinemaPlayer('ZQwVLIkF0cQ'); }">
+                  <button class="hero-neon-watch-btn" type="button" aria-label="Watch Showreel">
                     <span class="neon-watch-text">WATCH SHOWREEL</span>
                     <span class="neon-play-icon">▶</span>
                   </button>
                 </div>
               </div>
               <div class="hero-gig-info">
-                <div class="hero-gig-tag">FEATURED SHOWREEL</div>
-                <h3 class="hero-gig-title">Why Ai commercial is important for you? About my service</h3>
+                <div class="hero-gig-tag" id="hero-gig-tag">FEATURED SHOWREEL</div>
+                <h3 class="hero-gig-title" id="hero-gig-title">Why Ai commercial is important for you? About my service</h3>
               </div>
             </div>
 
@@ -419,25 +419,25 @@ function craftHighConvertingAds() {
         <div class="stats-bar">
           <div class="stat-item">
             <div class="stat-icon">🔴</div>
-            <div class="stat-val">321K+</div>
+            <div class="stat-val" data-setting="subscribers">321K+</div>
             <div class="stat-lbl">Subscribers</div>
           </div>
 
           <div class="stat-item">
             <div class="stat-icon">👁️</div>
-            <div class="stat-val">118M+</div>
+            <div class="stat-val" data-setting="total_views">118M+</div>
             <div class="stat-lbl">Total Views</div>
           </div>
 
           <div class="stat-item">
             <div class="stat-icon">⏳</div>
-            <div class="stat-val">4+</div>
+            <div class="stat-val" data-setting="experience_years">4+</div>
             <div class="stat-lbl">Years Experience</div>
           </div>
 
           <div class="stat-item">
             <div class="stat-icon">⭐</div>
-            <div class="stat-val">100%</div>
+            <div class="stat-val" data-setting="client_satisfaction">100%</div>
             <div class="stat-lbl">Client Satisfaction</div>
           </div>
         </div>
@@ -451,10 +451,10 @@ function craftHighConvertingAds() {
           <!-- Left About Narrative -->
           <div class="about-left">
             <span class="section-tag">ABOUT ME</span>
-            <h2 class="section-heading">
+            <h2 class="section-heading" data-setting="about_heading">
               I'm a video editor who loves crafting cinematic stories.
             </h2>
-            <p class="about-bio">
+            <p class="about-bio" data-setting="about_bio">
               I specialize in AI video production, professional editing and motion graphics. With a YouTube channel of 321K subscribers and 118M+ views, I understand what makes content perform — hooks, pacing, retention. I bring that same thinking to every project.
             </p>
             <div class="about-signature">
@@ -477,7 +477,7 @@ function craftHighConvertingAds() {
                 <div class="info-icon">⏳</div>
                 <div class="info-content">
                   <span class="info-label">Experience</span>
-                  <span class="info-val">4+ Years</span>
+                  <span class="info-val" data-setting="experience_years_label">4+ Years</span>
                 </div>
               </div>
 
@@ -493,7 +493,7 @@ function craftHighConvertingAds() {
                 <div class="info-icon">📍</div>
                 <div class="info-content">
                   <span class="info-label">Location</span>
-                  <span class="info-val">India</span>
+                  <span class="info-val" data-setting="location">India</span>
                 </div>
               </div>
 
@@ -501,7 +501,7 @@ function craftHighConvertingAds() {
                 <div class="info-icon">🔴</div>
                 <div class="info-content">
                   <span class="info-label">YouTube</span>
-                  <span class="info-val">321K+ Subscribers</span>
+                  <span class="info-val" data-setting="subscribers_label">321K+ Subscribers</span>
                 </div>
               </div>
 
@@ -509,41 +509,10 @@ function craftHighConvertingAds() {
                 <div class="info-icon">🚀</div>
                 <div class="info-content">
                   <span class="info-label">Availability</span>
-                  <span class="info-val text-orange">Open to Work</span>
+                  <span class="info-val text-orange" data-setting="availability">Open to Work</span>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Key Stats Section -->
-    <section class="stats-section" id="stats">
-      <div class="section-container">
-        <div class="stats-bar">
-          <div class="stat-item">
-            <div class="stat-icon">🔴</div>
-            <div class="stat-val">321K+</div>
-            <div class="stat-lbl">Subscribers</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-icon">👁️</div>
-            <div class="stat-val">118M+</div>
-            <div class="stat-lbl">Total Views</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-icon">⏳</div>
-            <div class="stat-val">4+</div>
-            <div class="stat-lbl">Years Experience</div>
-          </div>
-
-          <div class="stat-item">
-            <div class="stat-icon">⭐</div>
-            <div class="stat-val">100%</div>
-            <div class="stat-lbl">Client Satisfaction</div>
           </div>
         </div>
       </div>
@@ -582,7 +551,7 @@ function craftHighConvertingAds() {
                 <div class="contact-icon">📍</div>
                 <div>
                   <span class="contact-lbl">Location</span>
-                  <span class="contact-val">India (Available Worldwide)</span>
+                  <span class="contact-val" data-setting="location_worldwide">India (Available Worldwide)</span>
                 </div>
               </div>
             </div>
@@ -930,7 +899,7 @@ function craftHighConvertingAds() {
         <div class="modal-header">
           <div>
             <span class="section-tag">MY JOURNEY & EXPERIENCE</span>
-            <h2 class="modal-title">4+ Years Career Timeline</h2>
+            <h2 class="modal-title" data-setting="experience_modal_title">4+ Years Career Timeline</h2>
           </div>
           <button class="modal-close-btn" id="close-experience-modal-btn" aria-label="Close timeline modal">✕</button>
         </div>
@@ -1021,7 +990,7 @@ function craftHighConvertingAds() {
           <div>
             <span class="section-tag text-orange">TRANSPARENT RATES</span>
             <h2 class="modal-title">Pricing & Packages</h2>
-            <p class="pricing-modal-subtitle" style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">High-ROI Video Ads Tailored for Brands & Creators</p>
+            <p class="pricing-modal-subtitle" data-setting="pricing_subtitle" style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">High-ROI Video Ads Tailored for Brands & Creators</p>
           </div>
           <button class="modal-close-btn" id="close-pricing-modal-btn" aria-label="Close modal">✕</button>
         </div>
@@ -1033,22 +1002,22 @@ function craftHighConvertingAds() {
         <div class="pricing-card package-card-ai" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 32px; margin-bottom: 8px;">🤖</div>
-            <h3 style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">AI Video Ads</h3>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">Original Script + AI Characters + ElevenLabs Voiceover + Sound & Edit</p>
+            <h3 data-setting="ai_pkg_title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">AI Video Ads</h3>
+            <p data-setting="ai_pkg_desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">Original Script + AI Characters + ElevenLabs Voiceover + Sound & Edit</p>
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
               <div style="display: flex; flex-direction: column; gap: 3px;">
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <span style="font-weight: 600; color: #fff;">With Watermark (Last 3s)</span>
-                  <span style="font-weight: 800; font-size: 16px; color: var(--orange-primary);">₹250</span>
+                  <span data-setting="ai_opt1_label" style="font-weight: 600; color: #fff;">With Watermark (Last 3s)</span>
+                  <span data-setting="ai_opt1_price" style="font-weight: 800; font-size: 16px; color: var(--orange-primary);">₹250</span>
                 </div>
-                <span style="font-size: 12px; color: var(--text-muted);">Up to 60s • 3-second end tag</span>
+                <span data-setting="ai_opt1_sub" style="font-size: 12px; color: var(--text-muted);">Up to 60s • 3-second end tag</span>
               </div>
               <div style="display: flex; flex-direction: column; gap: 3px; border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                  <span style="font-weight: 600; color: #fff;">Without Watermark</span>
-                  <span style="font-weight: 800; font-size: 16px; color: var(--orange-primary);">₹300</span>
+                  <span data-setting="ai_opt2_label" style="font-weight: 600; color: #fff;">Without Watermark</span>
+                  <span data-setting="ai_opt2_price" style="font-weight: 800; font-size: 16px; color: var(--orange-primary);">₹300</span>
                 </div>
-                <span style="font-size: 12px; color: var(--text-muted);">Up to 60s • 100% Clean / Commercial</span>
+                <span data-setting="ai_opt2_sub" style="font-size: 12px; color: var(--text-muted);">Up to 60s • 100% Clean / Commercial</span>
               </div>
             </div>
           </div>
@@ -1061,12 +1030,12 @@ function craftHighConvertingAds() {
         <div class="pricing-card package-card-motion" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 32px; margin-bottom: 8px;">🎨</div>
-            <h3 style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">Motion Graphics</h3>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">3D Typography + Kinetic VFX + Sound Design + Custom Script</p>
+            <h3 data-setting="motion_pkg_title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">Motion Graphics</h3>
+            <p data-setting="motion_pkg_desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">3D Typography + Kinetic VFX + Sound Design + Custom Script</p>
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 30s:</span> <span style="font-weight: 800; color: var(--orange-primary);">₹1,000</span></div>
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 60s:</span> <span style="font-weight: 800; color: var(--orange-primary);">₹2,000</span></div>
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 90s:</span> <span style="font-weight: 800; color: var(--orange-primary);">₹3,000</span></div>
+              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 30s:</span> <span data-setting="motion_30s_price" style="font-weight: 800; color: var(--orange-primary);">₹1,000</span></div>
+              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 60s:</span> <span data-setting="motion_60s_price" style="font-weight: 800; color: var(--orange-primary);">₹2,000</span></div>
+              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 90s:</span> <span data-setting="motion_90s_price" style="font-weight: 800; color: var(--orange-primary);">₹3,000</span></div>
             </div>
           </div>
           <button class="btn-primary pricing-cta-btn" data-service="Video Editing" style="margin-top: 24px; width: 100%; justify-content: center;">
@@ -1078,11 +1047,11 @@ function craftHighConvertingAds() {
         <div class="pricing-card package-card-standard" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 32px; margin-bottom: 8px;">✂️</div>
-            <h3 style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">Footage Editing</h3>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">Pacing, Retention Hooks & Kinetic Subtitles for your raw footage</p>
+            <h3 data-setting="footage_pkg_title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">Footage Editing</h3>
+            <p data-setting="footage_pkg_desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">Pacing, Retention Hooks & Kinetic Subtitles for your raw footage</p>
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px;">
-              <div style="font-size: 26px; font-weight: 900; color: var(--orange-primary);">₹500 <span style="font-size: 13px; font-weight: 500; color: var(--text-muted);">/ minute</span></div>
-              <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">High retention style</p>
+              <div style="font-size: 26px; font-weight: 900; color: var(--orange-primary);"><span data-setting="footage_rate_price">₹500</span> <span data-setting="footage_rate_unit" style="font-size: 13px; font-weight: 500; color: var(--text-muted);">/ minute</span></div>
+              <p data-setting="footage_rate_sub" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">High retention style</p>
             </div>
           </div>
           <button class="btn-primary pricing-cta-btn" data-service="Video Editing" style="margin-top: 24px; width: 100%; justify-content: center;">
@@ -1116,6 +1085,6 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=6.2"></script>
+  <script src="script.js?v=7.0"></script>
 </body>
 </html>
