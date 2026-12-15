@@ -860,16 +860,28 @@
   }
 
   function loadSettingsFromSheet(sheetId) {
-    if (!sheetId || !PORTFOLIO_SHEET_CONFIG.settingsSheetName) return;
-    const settingsUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(PORTFOLIO_SHEET_CONFIG.settingsSheetName)}`;
-    fetch(settingsUrl)
-      .then(res => (res.ok ? res.text() : null))
-      .then(text => {
-        if (!text) return;
-        const parsed = parseGoogleSheetSettingsGviz(text);
-        if (parsed) applyPortfolioSettings(parsed);
-      })
-      .catch(() => {});
+    if (!sheetId) return;
+    const candidateTabs = [PORTFOLIO_SHEET_CONFIG.settingsSheetName || 'Settings', 'Sheet2']
+      .filter((name, idx, arr) => name && arr.indexOf(name) === idx);
+
+    function tryNextTab(index) {
+      if (index >= candidateTabs.length) return;
+      const tabName = candidateTabs[index];
+      const settingsUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(tabName)}`;
+      fetch(settingsUrl)
+        .then(res => (res.ok ? res.text() : null))
+        .then(text => {
+          const parsed = text ? parseGoogleSheetSettingsGviz(text) : null;
+          if (parsed && Object.keys(parsed).length > 0) {
+            applyPortfolioSettings(parsed);
+          } else {
+            tryNextTab(index + 1);
+          }
+        })
+        .catch(() => tryNextTab(index + 1));
+    }
+
+    tryNextTab(0);
   }
 
   function loadAndRenderProjectsData() {
