@@ -1209,7 +1209,9 @@ body {
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
-  transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   cursor: pointer;
   user-select: none;
   display: flex;
@@ -1434,6 +1436,9 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transition: transform 0.5s ease;
 }
 
@@ -3144,12 +3149,59 @@ body {
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
 
-  /* Disable continuous GPU repaint animations for Pricing Widget & Neon Watch Button */
+  /* Disable continuous GPU repaint animations for Pricing Widget, Neon Watch Button & Hero CTA sweep */
   .hero-pricing-widget,
   .hero-pricing-widget.locked,
-  1 .hero-pricing-widget.unlocked,
+  .hero-pricing-widget.unlocked,
   .hero-neon-watch-btn {
     animation: none !important;
+  }
+
+  #hero-view-work-btn.hero-alive-cta::after {
+    animation: none !important;
+    display: none !important;
+  }
+
+  /* Eliminate Android Chrome GPU tile dropouts & horizontal slicing on Carousel over fixed background */
+  .fixed-parallax-stage {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transform: translateZ(0);
+  }
+
+  .projects-section,
+  .carousel-wrapper {
+    isolation: isolate;
+  }
+
+  .projects-carousel-track-container {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+  }
+
+  .projects-carousel {
+    will-change: auto !important;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .carousel-card,
+  .carousel-card.pos-active,
+  .carousel-card.pos-inactive,
+  .carousel-card.pos-inactive:hover {
+    filter: none !important;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .carousel-card.pos-inactive {
+    opacity: 0.78 !important;
+  }
+
+  .project-thumb.is-vertical-thumb .project-thumb-blur-bg {
+    filter: none !important;
+    opacity: 0.22 !important;
+    transform: none !important;
   }
 
   .hero-pricing-widget.locked {

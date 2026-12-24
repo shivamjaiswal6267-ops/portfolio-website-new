@@ -45,7 +45,12 @@
   // =========================================================================
   function initPreloader() {
     let loadedAssets = 0;
-    const totalAssets = 2; // bg + face
+    const criticalAssets = [
+      'images/hero-bg.webp',
+      'images/hero-face.webp',
+      'images/gig-showreel.webp'
+    ];
+    const totalAssets = criticalAssets.length;
 
     function updateLoaderProgress(pct) {
       if (progressBar) progressBar.style.width = `${pct}%`;
@@ -62,20 +67,22 @@
       }
     }
 
-    const bgObj = new Image();
-    bgObj.src = 'images/hero-bg.webp';
-    bgObj.onload = checkComplete;
-    bgObj.onerror = checkComplete;
+    criticalAssets.forEach((src) => {
+      const imgObj = new Image();
+      imgObj.src = src;
+      const done = () => checkComplete();
+      if (typeof imgObj.decode === 'function') {
+        imgObj.decode().then(done).catch(done);
+      } else {
+        imgObj.onload = done;
+        imgObj.onerror = done;
+      }
+    });
 
-    const faceObj = new Image();
-    faceObj.src = 'images/hero-face.webp';
-    faceObj.onload = checkComplete;
-    faceObj.onerror = checkComplete;
-
-    // Safety timeout to dismiss preloader after 600ms max
+    // Safety timeout to dismiss preloader after 750ms max
     setTimeout(() => {
       dismissPreloader();
-    }, 600);
+    }, 750);
   }
 
   function dismissPreloader() {
@@ -744,9 +751,36 @@
     return items;
   }
 
+  // Auto-remove double-blur layer when a "Shorts"-tagged image is actually 16:9 landscape
+  window.syncThumbOrientation = function(imgEl) {
+    if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+    if (imgEl.naturalWidth >= imgEl.naturalHeight) {
+      const thumbBox = imgEl.closest('.project-thumb');
+      if (thumbBox && thumbBox.classList.contains('is-vertical-thumb')) {
+        thumbBox.classList.remove('is-vertical-thumb');
+        const blurBg = thumbBox.querySelector('.project-thumb-blur-bg');
+        if (blurBg) blurBg.remove();
+        imgEl.classList.remove('project-thumb-main');
+      }
+    }
+  };
+
+  function isLoadedLandscapeInDom(src) {
+    if (!src) return false;
+    const imgs = document.querySelectorAll('.project-thumb img');
+    for (let i = 0; i < imgs.length; i++) {
+      const im = imgs[i];
+      if ((im.getAttribute('src') || '') === src && im.complete && im.naturalWidth > 0 && im.naturalWidth >= im.naturalHeight) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function createProjectCardHTML(item, isCarousel = false) {
-    const isVertical = Boolean(item.isVertical);
     const thumbSrc = resolveThumbnailSrc(item.thumbnail, item.youtubeId);
+    // Keep Shorts blur for real vertical videos, but skip blur if image is already known landscape
+    const isVertical = Boolean(item.isVertical) && !isLoadedLandscapeInDom(thumbSrc);
     const fallbackSrc = `https://img.youtube.com/vi/${escapeHtml(item.youtubeId)}/hqdefault.jpg`;
     const catSlug = escapeHtml(item.categorySlug || 'ai-video editing');
     const titleSafe = escapeHtml(item.title);
@@ -754,11 +788,12 @@
     const descSafe = escapeHtml(item.description);
     const ytIdSafe = escapeHtml(item.youtubeId);
     const tagSpans = (item.tags || []).map(t => `<span>${escapeHtml(t)}</span>`).join('');
+    const loadAttrs = isCarousel ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"';
 
     const thumbInnerHTML = isVertical
-      ? `<img class="project-thumb-blur-bg" src="${escapeHtml(thumbSrc)}" loading="lazy" decoding="async" aria-hidden="true" alt="" onerror="this.src='${fallbackSrc}'">
-         <img class="project-thumb-main" src="${escapeHtml(thumbSrc)}" loading="lazy" decoding="async" onerror="this.src='${fallbackSrc}'" alt="${titleSafe}">`
-      : `<img src="${escapeHtml(thumbSrc)}" loading="lazy" decoding="async" onerror="this.src='${fallbackSrc}'" alt="${titleSafe}">`;
+      ? `<img class="project-thumb-blur-bg" src="${escapeHtml(thumbSrc)}" ${loadAttrs} aria-hidden="true" alt="" onerror="this.src='${fallbackSrc}'">
+         <img class="project-thumb-main" src="${escapeHtml(thumbSrc)}" ${loadAttrs} onload="window.syncThumbOrientation&&window.syncThumbOrientation(this)" onerror="this.src='${fallbackSrc}'" alt="${titleSafe}">`
+      : `<img src="${escapeHtml(thumbSrc)}" ${loadAttrs} onerror="this.src='${fallbackSrc}'" alt="${titleSafe}">`;
 
     return `
       <div class="project-card ${isCarousel ? 'carousel-card' : 'modal-project-card'}" data-id="${escapeHtml(item.id)}" data-category="${catSlug}" data-youtube-id="${ytIdSafe}">
@@ -1052,6 +1087,35 @@
     }
   }
 
+  function getContainerCardsSignature(containerEl) {
+    if (!containerEl) return '';
+    return Array.from(containerEl.children)
+      .filter(el => el.classList && el.classList.contains('project-card') && !el.classList.contains('is-clone'))
+      .map(el => {
+        const yt = el.getAttribute('data-youtube-id') || '';
+        const img = el.querySelector('.project-thumb img:not(.project-thumb-blur-bg)');
+        const src = img ? (img.getAttribute('src') || '') : '';
+        const title = (el.querySelector('.project-title')?.textContent || '').trim();
+        const cat = (el.querySelector('.project-tag')?.textContent || '').trim();
+        const desc = (el.querySelector('.project-desc')?.textContent || '').trim();
+        return `${yt}|${src}|${title}|${cat}|${desc}`;
+      })
+      .join(';;');
+  }
+
+  function getItemsSignature(items) {
+    return (items || [])
+      .map(item => {
+        const yt = item.youtubeId || '';
+        const src = resolveThumbnailSrc(item.thumbnail, item.youtubeId);
+        const title = String(item.title || '').trim();
+        const cat = String(item.category || '').trim();
+        const desc = String(item.description || '').trim();
+        return `${yt}|${src}|${title}|${cat}|${desc}`;
+      })
+      .join(';;');
+  }
+
   function renderAllProjects(dataList) {
     updateHeroShowreelCard(dataList);
 
@@ -1078,14 +1142,19 @@
         }
       }
 
-      carouselEl.removeAttribute('data-cloned');
-      carouselEl.innerHTML = carouselItems.map(item => createProjectCardHTML(item, true)).join('');
-      initProjectsCarousel();
+      // Skip tearing down & rebuilding DOM when Google Sheet matches already-rendered cards
+      if (getContainerCardsSignature(carouselEl) !== getItemsSignature(carouselItems)) {
+        carouselEl.removeAttribute('data-cloned');
+        carouselEl.innerHTML = carouselItems.map(item => createProjectCardHTML(item, true)).join('');
+        initProjectsCarousel();
+      }
     }
 
     if (modalGridEl) {
-      modalGridEl.innerHTML = dataList.map(item => createProjectCardHTML(item, false)).join('');
-      initProjectsModal();
+      if (getContainerCardsSignature(modalGridEl) !== getItemsSignature(dataList)) {
+        modalGridEl.innerHTML = dataList.map(item => createProjectCardHTML(item, false)).join('');
+        initProjectsModal();
+      }
     }
   }
 
@@ -1175,24 +1244,24 @@
       window._carouselController = null;
     }
 
-    // Filter to only original cards (ignore existing clones)
+    // Remove only stale clones; preserve original card DOM nodes so images never flash/reload
+    Array.from(carousel.querySelectorAll('.is-clone')).forEach(el => el.remove());
+
     let originalCards = Array.from(carousel.children).filter(card => !card.classList.contains('is-clone'));
     if (originalCards.length === 0) return;
 
     const N = originalCards.length;
 
-    // Reset carousel innerHTML to only clean original cards
-    carousel.innerHTML = '';
     originalCards.forEach(card => {
       card.classList.remove('is-clone', 'pos-active', 'pos-inactive');
-      carousel.appendChild(card);
     });
 
     // Create cloned sets before and after original cards for seamless infinite loop
+    const firstOriginal = originalCards[0];
     originalCards.forEach(card => {
       const cloneBefore = card.cloneNode(true);
       cloneBefore.classList.add('is-clone');
-      carousel.insertBefore(cloneBefore, originalCards[0]);
+      carousel.insertBefore(cloneBefore, firstOriginal);
     });
 
     originalCards.forEach(card => {
@@ -1235,8 +1304,8 @@
         clearTimeout(transitionTimeout);
       }
 
-      // Center active card horizontally
-      carousel.style.transform = `translateX(calc(50% - ${cardWidth / 2}px - ${trackIndex * step}px))`;
+      // Center active card horizontally (translate3d for clean GPU compositing)
+      carousel.style.transform = `translate3d(calc(50% - ${cardWidth / 2}px - ${trackIndex * step}px), 0, 0)`;
 
       const realIndex = ((virtualIndex % N) + N) % N;
 
@@ -2482,9 +2551,9 @@
         const customUrl = (item.customLogoUrl || '').trim();
         let inner = '';
         if (customUrl) {
-          inner = `<img src="${escapeHtml(customUrl)}" alt="${escapeHtml(preset.label)}" class="social-custom-img" loading="lazy" decoding="async">`;
+          inner = `<img src="${escapeHtml(customUrl)}" alt="${escapeHtml(preset.label)}" class="social-custom-img" decoding="sync">`;
         } else if (preset.defaultImg) {
-          inner = `<img src="${escapeHtml(preset.defaultImg)}" alt="${escapeHtml(preset.label)}" class="${isFooter ? 'footer-fiverr-img' : 'fiverr-icon-img'}" loading="lazy" decoding="async">`;
+          inner = `<img src="${escapeHtml(preset.defaultImg)}" alt="${escapeHtml(preset.label)}" class="${isFooter ? 'footer-fiverr-img' : 'fiverr-icon-img'}" decoding="sync">`;
         } else if (isFooter) {
           inner = escapeHtml(preset.short || 'WEB');
         } else {
@@ -2493,8 +2562,34 @@
         return `<a href="${escapeHtml(item.url.trim())}" data-edit-link="link_${escapeHtml(item.platform)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(preset.label)}" class="social-link">${inner}</a>`;
       };
 
-      if (heroIcons) heroIcons.innerHTML = visibleLinks.map(item => buildAnchor(item, false)).join('');
-      if (footerIcons) footerIcons.innerHTML = visibleLinks.map(item => buildAnchor(item, true)).join('');
+      const getDomSocialSig = (container) => {
+        if (!container) return '';
+        const cached = container.getAttribute('data-social-sig');
+        if (cached !== null) return cached;
+        return Array.from(container.querySelectorAll('a.social-link')).map(a => {
+          const plat = (a.getAttribute('data-edit-link') || '').replace(/^link_/, '');
+          const href = (a.getAttribute('href') || '').trim();
+          const img = a.querySelector('img');
+          const imgSrc = img ? (img.getAttribute('src') || '').trim() : '';
+          const preset = SOCIAL_PLATFORM_PRESETS[plat] || {};
+          const customLogoUrl = (preset.defaultImg && imgSrc === preset.defaultImg) ? '' : imgSrc;
+          return `${plat}|${href}|${customLogoUrl}`;
+        }).join(';;');
+      };
+
+      const socialSig = visibleLinks.map(item => `${item.platform}|${(item.url || '').trim()}|${(item.customLogoUrl || '').trim()}`).join(';;');
+      if (heroIcons) {
+        if (getDomSocialSig(heroIcons) !== socialSig) {
+          heroIcons.innerHTML = visibleLinks.map(item => buildAnchor(item, false)).join('');
+        }
+        heroIcons.setAttribute('data-social-sig', socialSig);
+      }
+      if (footerIcons) {
+        if (getDomSocialSig(footerIcons) !== socialSig) {
+          footerIcons.innerHTML = visibleLinks.map(item => buildAnchor(item, true)).join('');
+        }
+        footerIcons.setAttribute('data-social-sig', socialSig);
+      }
       syncDynamicJsonIntoSettings();
     }
 
