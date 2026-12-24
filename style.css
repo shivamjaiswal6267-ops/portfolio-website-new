@@ -4055,67 +4055,106 @@ body.is-visual-edit-mode .ve-contact-services-editor.ve-edit-only {
   color: #ff8c00;
 }
 
-/* High-Contrast Zero-GPU-Lag Hero Sample Videos Spotlight CTA */
-#hero-view-work-btn.hero-spotlight-btn {
+/* Classic Vibrant Orange Hero CTA + Crisp Bright Rim + Zero-GPU-Lag White Shine Sweep */
+#hero-view-work-btn.hero-alive-cta {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #ffffff 0%, #fff4eb 100%) !important;
-  color: #0b0b10 !important;
-  font-weight: 800;
-  letter-spacing: 0.7px;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 3px rgba(10, 10, 14, 0.7), 0 10px 24px rgba(0, 0, 0, 0.55);
-  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 6px 22px rgba(255, 69, 0, 0.45), 0 0 0 2px rgba(10, 10, 14, 0.35);
 }
 
-#hero-view-work-btn.hero-spotlight-btn:hover {
-  transform: translateY(-2px);
-  background: #ffffff !important;
-}
-
-.hero-cta-play-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #ff4500;
-  color: #ffffff;
-  font-size: 10px;
-  padding-left: 2px;
-  flex-shrink: 0;
-}
-
-.hero-cta-arrow {
-  color: #ff4500;
-  font-weight: 900;
-}
-
-/* Compositor-only transform light sweep (zero blur/shadow repaint — 0 lag on low-end phones) */
-#hero-view-work-btn.hero-spotlight-btn::after {
+#hero-view-work-btn.hero-alive-cta::after {
   content: '';
   position: absolute;
   top: 0;
   left: 0;
-  width: 45%;
+  width: 48%;
   height: 100%;
-  background: linear-gradient(110deg, transparent 0%, rgba(255, 69, 0, 0.18) 50%, transparent 100%);
-  transform: translate3d(-150%, 0, 0);
-  animation: heroCtaSweep 3.4s ease-in-out infinite;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.48) 50%, transparent 100%);
+  transform: translate3d(-160%, 0, 0);
+  animation: heroCtaSweep 2.6s ease-in-out infinite;
   pointer-events: none;
 }
 
 @keyframes heroCtaSweep {
-  0%, 55% {
-    transform: translate3d(-150%, 0, 0);
+
+  0%,
+  42% {
+    transform: translate3d(-160%, 0, 0);
   }
-  85%, 100% {
+
+  78%,
+  100% {
     transform: translate3d(280%, 0, 0);
   }
 }
 
-#open-faq-btn {
-  background: rgba(12, 12, 16, 0.78);
-  border-color: rgba(255, 255, 255, 0.24);
+/* Prevent animated box-shadow flicker on Showreel button on mobile GPUs */
+@media (max-width: 768px) {
+  .hero-neon-watch-btn {
+    animation: none !important;
+  }
+}
+
+/* Direct Upload Button, Pixel Size Hints & Video Order Arrows */
+.ve-size-hint {
+  color: #fdba74;
+  font-weight: 600;
+}
+
+.ve-upload-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+
+.ve-upload-wrap .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ve-upload-btn {
+  flex-shrink: 0;
+  background: rgba(255, 69, 0, 0.16);
+  border: 1px solid rgba(255, 69, 0, 0.5);
+  color: #fed7aa;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ve-upload-btn:hover {
+  background: rgba(255, 69, 0, 0.32);
+  color: #fff;
+}
+
+.ve-upload-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.admin-move-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-move-btn:hover:not(:disabled) {
+  background: rgba(255, 69, 0, 0.28);
+  border-color: var(--orange-primary);
+}
+
+.admin-move-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
 }

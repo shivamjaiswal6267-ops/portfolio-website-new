@@ -1025,12 +1025,27 @@
     const thumbImg = document.getElementById('hero-gig-thumb');
     const titleEl = document.getElementById('hero-gig-title');
 
+    const prevYtId = showcaseCard ? showcaseCard.getAttribute('data-youtube-id') : '';
     if (showcaseCard && activeShowreel.youtubeId) {
       showcaseCard.setAttribute('data-youtube-id', activeShowreel.youtubeId);
     }
     if (thumbImg && activeShowreel.youtubeId) {
-      thumbImg.src = resolveThumbnailSrc(activeShowreel.thumbnail, activeShowreel.youtubeId);
-      thumbImg.alt = activeShowreel.title || 'Featured Showreel';
+      const currentSrc = thumbImg.getAttribute('src') || '';
+      const hasCustomThumb = Boolean(activeShowreel.thumbnail && activeShowreel.thumbnail.trim());
+      // Preserve crisp fast local webp if same default showreel & no custom thumbnail was specified
+      if (!hasCustomThumb && activeShowreel.youtubeId === prevYtId && currentSrc.startsWith('images/')) {
+        thumbImg.alt = activeShowreel.title || 'Featured Showreel';
+      } else {
+        const nextSrc = resolveThumbnailSrc(activeShowreel.thumbnail, activeShowreel.youtubeId);
+        if (nextSrc && nextSrc !== currentSrc) {
+          const pre = new Image();
+          pre.onload = () => {
+            thumbImg.src = nextSrc;
+            thumbImg.alt = activeShowreel.title || 'Featured Showreel';
+          };
+          pre.src = nextSrc;
+        }
+      }
     }
     if (titleEl && activeShowreel.title) {
       titleEl.textContent = activeShowreel.title;
@@ -2911,6 +2926,123 @@
       hideIconPicker();
     }
 
+    let hiddenFileInput = document.getElementById('ve-hidden-image-upload');
+    if (!hiddenFileInput) {
+      hiddenFileInput = document.createElement('input');
+      hiddenFileInput.type = 'file';
+      hiddenFileInput.id = 've-hidden-image-upload';
+      hiddenFileInput.accept = 'image/*';
+      hiddenFileInput.style.display = 'none';
+      document.body.appendChild(hiddenFileInput);
+    }
+
+    let pendingUploadTargetInput = null;
+    let pendingUploadKind = 'logo';
+    let pendingUploadBtn = null;
+
+    function compressImageToDataUrl(file, kind) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read file.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image file.'));
+          img.onload = () => {
+            const maxDim = kind === 'thumb' ? 1280 : 256;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const scale = Math.min(maxDim / w, maxDim / h);
+              w = Math.max(1, Math.round(w * scale));
+              h = Math.max(1, Math.round(h * scale));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const mimeType = kind === 'thumb' ? 'image/jpeg' : 'image/png';
+            const dataUrl = kind === 'thumb'
+              ? canvas.toDataURL('image/jpeg', 0.85)
+              : canvas.toDataURL('image/png');
+            const base64Data = dataUrl.split(',')[1] || '';
+            const safeExt = kind === 'thumb' ? 'jpg' : 'png';
+            const baseName = (file.name || 'upload').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+            resolve({ fileName: `${baseName}.${safeExt}`, mimeType, base64Data });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    hiddenFileInput.addEventListener('change', () => {
+      const file = hiddenFileInput.files && hiddenFileInput.files[0];
+      hiddenFileInput.value = '';
+      if (!file || !pendingUploadTargetInput) return;
+
+      const targetInput = pendingUploadTargetInput;
+      const kind = pendingUploadKind;
+      const btn = pendingUploadBtn;
+
+      if (!hasLiveBackend() || !sessionPassword) {
+        showVisualToast('Connect Apps Script backend & unlock with password to upload images directly!', true);
+        return;
+      }
+
+      const prevBtnText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳...';
+      }
+
+      compressImageToDataUrl(file, kind)
+        .then(payload => fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'uploadImage',
+            password: sessionPassword,
+            fileName: payload.fileName,
+            mimeType: payload.mimeType,
+            base64Data: payload.base64Data
+          })
+        }))
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.ok && data.url) {
+            targetInput.value = data.url;
+            showVisualToast('Image uploaded to Google Drive ✅ Click Apply / Update!');
+          } else {
+            showVisualToast((data && data.error) || 'Upload failed — re-deploy Apps Script with uploadImage code!', true);
+          }
+        })
+        .catch(() => {
+          showVisualToast('Upload error — check Apps Script Drive permission!', true);
+        })
+        .finally(() => {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevBtnText;
+          }
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+      const uploadBtn = e.target.closest('[data-upload-target]');
+      if (!uploadBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const targetId = uploadBtn.getAttribute('data-upload-target');
+      const targetInput = document.getElementById(targetId);
+      if (!targetInput) return;
+      pendingUploadTargetInput = targetInput;
+      pendingUploadKind = uploadBtn.getAttribute('data-upload-kind') || 'logo';
+      pendingUploadBtn = uploadBtn;
+      hiddenFileInput.click();
+    });
+
     function renderMediaModalSocialRows() {
       const socialEl = document.getElementById('vm-social-links-list');
       if (!socialEl || !Array.isArray(window.portfolioSocialLinks)) return;
@@ -2925,7 +3057,10 @@
             ${optionsHtml(item.platform || 'custom')}
           </select>
           <input type="text" class="form-input vm-social-url" data-idx="${idx}" value="${escapeHtml(item.url || '')}" placeholder="Profile/Page URL (Blank = Hide)">
-          <input type="text" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Optional custom logo URL (PNG/SVG)">
+          <div class="ve-upload-wrap">
+            <input type="text" id="vm-social-img-${idx}" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Logo URL (64-128px PNG/SVG)">
+            <button type="button" class="ve-upload-btn" data-upload-target="vm-social-img-${idx}" data-upload-kind="logo" title="Upload PNG/SVG Logo (64-128px)">📤</button>
+          </div>
           <button type="button" class="admin-del-btn vm-del-social-btn" data-del-social-idx="${idx}">×</button>
         </div>
       `).join('');
@@ -2940,8 +3075,11 @@
       if (svcLogosEl && Array.isArray(window.portfolioServices)) {
         svcLogosEl.innerHTML = window.portfolioServices.map((svc, idx) => `
           <div class="admin-field">
-            <label for="vm-svc-logo-${idx}">${escapeHtml(svc.title)} — Logo Image URL (Blank = Emoji "${escapeHtml(svc.icon || '🎬')}")</label>
-            <input type="text" id="vm-svc-logo-${idx}" class="form-input vm-svc-logo-input" data-svc-idx="${idx}" value="${escapeHtml(svc.logoUrl || '')}" placeholder="https://... (Optional custom icon image)">
+            <label for="vm-svc-logo-${idx}">${escapeHtml(svc.title)} (128×128 px PNG/SVG • Blank = Emoji "${escapeHtml(svc.icon || '🎬')}")</label>
+            <div class="ve-upload-wrap">
+              <input type="text" id="vm-svc-logo-${idx}" class="form-input vm-svc-logo-input" data-svc-idx="${idx}" value="${escapeHtml(svc.logoUrl || '')}" placeholder="https://... or upload 128×128 px PNG">
+              <button type="button" class="ve-upload-btn" data-upload-target="vm-svc-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
+            </div>
           </div>
         `).join('');
       }
@@ -2958,7 +3096,10 @@
             <select class="form-input form-select vm-tool-preset" data-tool-idx="${idx}">
               ${presetOptions(tool.presetLogo || 'none')}
             </select>
-            <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Optional custom logo URL (PNG/SVG)">
+            <div class="ve-upload-wrap">
+              <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Custom Logo (128×128 px PNG/SVG)">
+              <button type="button" class="ve-upload-btn" data-upload-target="vm-tool-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
+            </div>
           </div>
         `).join('');
       }
@@ -2967,8 +3108,11 @@
       if (statsLogosEl && Array.isArray(window.portfolioStats)) {
         statsLogosEl.innerHTML = window.portfolioStats.map((st, idx) => `
           <div class="admin-field">
-            <label for="vm-stat-logo-${idx}">${escapeHtml(st.label)} — Logo Image URL (Blank = Emoji "${escapeHtml(st.icon || '🏆')}")</label>
-            <input type="text" id="vm-stat-logo-${idx}" class="form-input vm-stat-logo-input" data-stat-idx="${idx}" value="${escapeHtml(st.logoUrl || '')}" placeholder="https://... (Optional custom icon image)">
+            <label for="vm-stat-logo-${idx}">${escapeHtml(st.label)} (128×128 px PNG/SVG • Blank = Emoji "${escapeHtml(st.icon || '🏆')}")</label>
+            <div class="ve-upload-wrap">
+              <input type="text" id="vm-stat-logo-${idx}" class="form-input vm-stat-logo-input" data-stat-idx="${idx}" value="${escapeHtml(st.logoUrl || '')}" placeholder="https://... or upload 128×128 px PNG">
+              <button type="button" class="ve-upload-btn" data-upload-target="vm-stat-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
+            </div>
           </div>
         `).join('');
       }
@@ -3584,7 +3728,7 @@
         return `
           <div class="admin-video-row" data-idx="${idx}">
             <div class="admin-video-meta">
-              <div class="admin-video-title">${escapeHtml(item.title)}</div>
+              <div class="admin-video-title">#${idx + 1} • ${escapeHtml(item.title)}</div>
               <div class="admin-video-sub">${escapeHtml(item.category)} • ID: ${escapeHtml(item.youtubeId)}</div>
             </div>
             <select class="admin-mini-select admin-row-placement" data-idx="${idx}">
@@ -3593,12 +3737,40 @@
               <option value="Hero Showreel" ${placement === 'Hero Showreel' ? 'selected' : ''}>Hero Showreel</option>
             </select>
             <div class="admin-video-actions">
+              <button type="button" class="admin-move-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move Up (Show earlier)">⬆</button>
+              <button type="button" class="admin-move-btn" data-move-down="${idx}" ${idx === draftProjects.length - 1 ? 'disabled' : ''} title="Move Down (Show later)">⬇</button>
               <button type="button" class="admin-edit-btn" data-edit-idx="${idx}">✏️ Edit</button>
               <button type="button" class="admin-del-btn" data-del-idx="${idx}">Delete</button>
             </div>
           </div>
         `;
       }).join('');
+
+      videosListEl.querySelectorAll('[data-move-up]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute('data-move-up'));
+          if (i <= 0) return;
+          const tmp = draftProjects[i - 1];
+          draftProjects[i - 1] = draftProjects[i];
+          draftProjects[i] = tmp;
+          if (editingVideoIdx === i) editingVideoIdx = i - 1;
+          else if (editingVideoIdx === i - 1) editingVideoIdx = i;
+          renderAdminVideosList();
+        };
+      });
+
+      videosListEl.querySelectorAll('[data-move-down]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute('data-move-down'));
+          if (i >= draftProjects.length - 1) return;
+          const tmp = draftProjects[i + 1];
+          draftProjects[i + 1] = draftProjects[i];
+          draftProjects[i] = tmp;
+          if (editingVideoIdx === i) editingVideoIdx = i + 1;
+          else if (editingVideoIdx === i + 1) editingVideoIdx = i;
+          renderAdminVideosList();
+        };
+      });
 
       videosListEl.querySelectorAll('.admin-row-placement').forEach(sel => {
         sel.onchange = () => {

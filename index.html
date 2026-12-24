@@ -14,7 +14,7 @@
   <!-- Lenis Smooth Scroll CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=6.5">
+  <link rel="stylesheet" href="style.css?v=6.7">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LH2MZ0TRB6"></script>
   <script>
@@ -141,10 +141,8 @@ function craftHighConvertingAds() {
 
             <div class="hero-actions-row">
               <div class="hero-cta-group">
-                <button id="hero-view-work-btn" class="btn-primary btn-large hero-spotlight-btn">
-                  <span class="hero-cta-play-pill">▶</span>
-                  <span data-setting="hero_view_work_btn">SAMPLE VIDEOS</span>
-                  <span class="hero-cta-arrow">➔</span>
+                <button id="hero-view-work-btn" class="btn-primary btn-large hero-alive-cta">
+                  <span data-setting="hero_view_work_btn">▶ SAMPLE VIDEOS ➔</span>
                 </button>
                 <button id="open-faq-btn" class="btn-outline btn-large">
                   FAQ
@@ -1154,8 +1152,11 @@ function craftHighConvertingAds() {
                 <input type="text" id="admin-new-badge" class="form-input" placeholder="e.g. AI COMMERCIAL">
               </div>
               <div class="admin-field admin-field-full">
-                <label>Custom Thumbnail URL (Optional)</label>
-                <input type="text" id="admin-new-thumb" class="form-input" placeholder="Leave blank for YouTube thumbnail">
+                <label>Custom Thumbnail URL (Optional — <span class="ve-size-hint">Recommended: 1280×720 px, 16:9 JPG/WebP</span>)</label>
+                <div class="ve-upload-wrap">
+                  <input type="text" id="admin-new-thumb" class="form-input" placeholder="Leave blank for YouTube thumbnail or upload image...">
+                  <button type="button" class="ve-upload-btn" data-upload-target="admin-new-thumb" data-upload-kind="thumb">📤 Upload</button>
+                </div>
               </div>
               <div class="admin-field admin-field-full">
                 <label>Categories (Select 1 or more)</label>
@@ -1183,7 +1184,7 @@ function craftHighConvertingAds() {
           </div>
 
           <div class="admin-card-box">
-            <h4 class="admin-box-title">📋 Current Portfolio Videos (Edit Details / Placement / Delete)</h4>
+            <h4 class="admin-box-title">📋 Current Portfolio Videos (Reorder # / Edit / Placement / Delete)</h4>
             <div id="admin-videos-list" class="admin-videos-list"></div>
           </div>
         </div>
@@ -1249,28 +1250,28 @@ function craftHighConvertingAds() {
             <h4 class="admin-box-title" style="margin-bottom: 0;">🔍 Find Me On &amp; 👇 Follow Me (Synced)</h4>
             <button type="button" id="vm-add-social-btn" class="ve-add-item-btn" style="display: inline-flex; padding: 6px 12px;">+ Add Social Link</button>
           </div>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Choose a platform logo from dropdown OR paste a custom image URL if you want another icon. Leave link blank to hide.</p>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Choose a platform logo from dropdown OR upload/paste custom logo (<span class="ve-size-hint">Recommended: 64×64 to 128×128 px, 1:1 Transparent PNG/SVG</span>). Leave link blank to hide.</p>
           <div id="vm-social-links-list" class="vm-category-rows"></div>
         </div>
 
         <!-- Category 2: Services I Offer -->
         <div class="admin-card-box">
           <h4 class="admin-box-title">🎬 Services I Offer — Custom Logo URL (Optional)</h4>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Paste a PNG/SVG logo URL to replace any Service emoji icon, or leave blank to use the emoji picker.</p>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Upload or paste a logo (<span class="ve-size-hint">Recommended: 128×128 px, 1:1 Transparent PNG/SVG</span>) to replace any Service emoji, or leave blank for emoji picker.</p>
           <div id="vm-services-logos-list" class="admin-form-grid"></div>
         </div>
 
         <!-- Category 3: Tools & Software I Master -->
         <div class="admin-card-box">
-          <h4 class="admin-box-title">🛠️ Tools &amp; Software I Master — Preset Logo or Image URL</h4>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Pick a built-in software logo from the dropdown OR paste any custom PNG/SVG logo link.</p>
+          <h4 class="admin-box-title">🛠️ Tools &amp; Software I Master — Preset Logo or Image Upload</h4>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Pick a built-in software logo from the dropdown OR upload/paste custom icon (<span class="ve-size-hint">Recommended: 128×128 px, 1:1 Transparent PNG/SVG</span>).</p>
           <div id="vm-tech-logos-list" class="vm-category-rows"></div>
         </div>
 
         <!-- Category 4: Achievements & Impact -->
         <div class="admin-card-box">
           <h4 class="admin-box-title">🏆 Achievements &amp; Impact — Custom Logo URL (Optional)</h4>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Paste a PNG/SVG logo URL for any Achievement card, or leave blank to use the emoji icon.</p>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Upload or paste a logo (<span class="ve-size-hint">Recommended: 128×128 px, 1:1 Transparent PNG/SVG</span>) for any Achievement card, or leave blank for emoji.</p>
           <div id="vm-stats-logos-list" class="admin-form-grid"></div>
         </div>
 
@@ -1281,6 +1282,6 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=9.4"></script>
+  <script src="script.js?v=9.6"></script>
 </body>
 </html>
