@@ -14,7 +14,7 @@
   <!-- Lenis Smooth Scroll CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
 
-  <link rel="stylesheet" href="style.css?v=5.2">
+  <link rel="stylesheet" href="style.css?v=6.5">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LH2MZ0TRB6"></script>
   <script>
@@ -54,7 +54,7 @@
   <div class="hero-parallax-stage fixed-parallax-stage" id="hero-parallax-stage">
     <!-- Layer 1: Background (images/hero-bg.webp) — Fixed across entire website -->
     <div class="parallax-layer layer-bg" id="hero-layer-bg">
-      <img src="images/hero-bg.webp" alt="Hero Background" class="hero-bg-img" fetchpriority="high" decoding="async">
+      <img id="hero-bg-img" src="images/hero-bg.webp" alt="Hero Background" class="hero-bg-img" fetchpriority="high" decoding="async">
       <div class="hero-bg-vignette"></div>
     </div>
 
@@ -129,7 +129,7 @@ function craftHighConvertingAds() {
               <span class="typing-cursor">|</span>
             </div>
             <div class="hero-subrole-badge">
-              <span class="subrole-icon">⚡</span>
+              <span class="subrole-icon" data-edit-icon="hero_subrole_icon">⚡</span>
               <span data-setting="hero_agency_line">Founder of <strong class="text-orange">ADP (Aapka Digital Partner)</strong> — Digital Marketing Agency</span>
             </div>
             <p class="hero-tagline" data-setting="hero_tagline">
@@ -141,9 +141,10 @@ function craftHighConvertingAds() {
 
             <div class="hero-actions-row">
               <div class="hero-cta-group">
-                <button id="hero-view-work-btn" class="btn-primary btn-large">
-                  VIEW MY WORK
-                  <span class="btn-icon">➔</span>
+                <button id="hero-view-work-btn" class="btn-primary btn-large hero-spotlight-btn">
+                  <span class="hero-cta-play-pill">▶</span>
+                  <span data-setting="hero_view_work_btn">SAMPLE VIDEOS</span>
+                  <span class="hero-cta-arrow">➔</span>
                 </button>
                 <button id="open-faq-btn" class="btn-outline btn-large">
                   FAQ
@@ -155,44 +156,44 @@ function craftHighConvertingAds() {
               <div class="experience-badge-hero" id="open-experience-modal-btn" title="Click to view Career Timeline">
                 <div class="badge-number" data-setting="experience_years">4+</div>
                 <div class="badge-text">
-                  <span>YEARS OF</span>
-                  <span>EXPERIENCE</span>
+                  <span data-setting="exp_badge_line1">YEARS OF</span>
+                  <span data-setting="exp_badge_line2">EXPERIENCE</span>
                 </div>
-                <span class="badge-code">⌛</span>
+                <span class="badge-code" data-edit-icon="exp_badge_icon">⌛</span>
               </div>
             </div>
 
             <!-- Featured Hero Gig Showcase Card (16:9) -->
             <div class="hero-gig-showcase" id="hero-gig-showcase" data-youtube-id="ZQwVLIkF0cQ">
               <div class="hero-gig-media">
-                <img id="hero-gig-thumb" src="images/gig-showreel.webp" onerror="this.src='https://img.youtube.com/vi/'+(this.closest('[data-youtube-id]')?.getAttribute('data-youtube-id')||'ZQwVLIkF0cQ')+'/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service" class="hero-gig-thumb" fetchpriority="high" decoding="async">
+                <img id="hero-gig-thumb" data-edit-img="img_hero_showreel" src="images/gig-showreel.webp" onerror="this.src='https://img.youtube.com/vi/'+(this.closest('[data-youtube-id]')?.getAttribute('data-youtube-id')||'ZQwVLIkF0cQ')+'/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service" class="hero-gig-thumb" fetchpriority="high" decoding="async">
                 <div class="hero-gig-overlay">
                   <button class="hero-neon-watch-btn" type="button" aria-label="Watch Showreel">
-                    <span class="neon-watch-text">WATCH SHOWREEL</span>
+                    <span class="neon-watch-text" data-setting="hero_watch_btn">WATCH SHOWREEL</span>
                     <span class="neon-play-icon">▶</span>
                   </button>
                 </div>
               </div>
               <div class="hero-gig-info">
-                <div class="hero-gig-tag" id="hero-gig-tag">FEATURED SHOWREEL</div>
-                <h3 class="hero-gig-title" id="hero-gig-title">Why Ai commercial is important for you? About my service</h3>
+                <div class="hero-gig-tag" id="hero-gig-tag" data-setting="hero_gig_tag">FEATURED SHOWREEL</div>
+                <h3 class="hero-gig-title" id="hero-gig-title" data-setting="hero_gig_title">Why Ai commercial is important for you? About my service</h3>
               </div>
             </div>
 
             <!-- Social Links -->
             <div class="social-bar">
-              <span class="social-label">FIND ME ON</span>
+              <span class="social-label" data-setting="social_bar_label">FIND ME ON</span>
               <div class="social-icons">
-                <a href="https://www.youtube.com/@p4prime" target="_blank" rel="noopener noreferrer" title="YouTube" class="social-link">
+                <a href="https://www.youtube.com/@p4prime" data-edit-link="link_youtube" target="_blank" rel="noopener noreferrer" title="YouTube" class="social-link">
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
                 </a>
-                <a href="https://www.instagram.com/shivamjaiswaladp?igsi=aXZjaXFhYmw3bnR4" target="_blank" rel="noopener noreferrer" title="Instagram" class="social-link">
+                <a href="https://www.instagram.com/shivamjaiswaladp?igsi=aXZjaXFhYmw3bnR4" data-edit-link="link_instagram" target="_blank" rel="noopener noreferrer" title="Instagram" class="social-link">
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
                 </a>
-                <a href="https://www.fiverr.com/s/xrdeeD4" target="_blank" rel="noopener noreferrer" title="Fiverr" class="social-link">
-                  <img src="images/fiverr-logo.png" alt="Fiverr" class="fiverr-icon-img" decoding="async">
+                <a href="https://www.fiverr.com/s/xrdeeD4" data-edit-link="link_fiverr" target="_blank" rel="noopener noreferrer" title="Fiverr" class="social-link">
+                  <img data-edit-img="img_fiverr_logo" src="images/fiverr-logo.png" alt="Fiverr" class="fiverr-icon-img" decoding="async">
                 </a>
-                <a href="https://wa.me/916267031972" target="_blank" rel="noopener noreferrer" title="WhatsApp" class="social-link">
+                <a href="https://wa.me/916267031972" data-edit-link="link_whatsapp" target="_blank" rel="noopener noreferrer" title="WhatsApp" class="social-link">
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.461C6.302 21.843 1.843 17.384 1.843 11.63 1.843 6.883 5.419 2.973 10.12 2.058c.632-.123 1.282-.187 1.933-.187 5.753 0 10.212 4.459 10.212 10.213 0 2.274-.727 4.488-2.096 6.304l1.378 5.034-5.132-1.348c-1.748 1.159-3.805 1.771-5.91 1.771M12.053 0C5.397 0 0 5.397 0 12.053c0 2.126.556 4.197 1.61 6.024L0 24l6.107-1.603c1.767.963 3.766 1.47 5.946 1.47 6.656 0 12.053-5.397 12.053-12.053C24.106 5.397 18.709 0 12.053 0z"/></svg>
                 </a>
               </div>
@@ -208,7 +209,7 @@ function craftHighConvertingAds() {
               </div>
               <div class="pricing-widget-body">
                 <h3 class="pricing-widget-title" id="pricing-widget-title">🔒 PRICING</h3>
-                <p class="pricing-widget-subtext" id="pricing-widget-subtext">Watch 1 video to unlock</p>
+                <p class="pricing-widget-subtext" id="pricing-widget-subtext">Watch 1 sample video to unlock</p>
               </div>
               <div class="pricing-widget-footer">
                 <span class="pricing-widget-counter" id="pricing-widget-counter">0/1 Videos Watched</span>
@@ -225,11 +226,11 @@ function craftHighConvertingAds() {
       <div class="section-container">
         <div class="section-header space-between">
           <div>
-            <span class="section-tag">FEATURED PROJECTS</span>
-            <h2 class="section-heading">Selected Work</h2>
+            <span class="section-tag" data-setting="projects_tag">SAMPLE VIDEOS</span>
+            <h2 class="section-heading" data-setting="projects_heading">Client Work &amp; Reels</h2>
           </div>
           <button id="open-projects-modal-btn" class="link-more open-projects-modal-btn">
-            VIEW ALL PROJECTS ➔
+            <span data-setting="projects_view_all_btn">VIEW ALL SAMPLE VIDEOS ➔</span>
           </button>
         </div>
 
@@ -317,43 +318,43 @@ function craftHighConvertingAds() {
     <section class="services-section" id="services">
       <div class="section-container">
         <div class="section-header center">
-          <span class="section-tag">WHAT I DO</span>
-          <h2 class="section-heading">Services I Offer</h2>
+          <span class="section-tag" data-setting="services_tag">WHAT I DO</span>
+          <h2 class="section-heading" data-setting="services_heading">Services I Offer</h2>
         </div>
 
         <div class="services-grid-4">
           <!-- Service 1 -->
           <div class="service-card">
-            <div class="service-icon-box">🎬</div>
-            <h3 class="service-name">AI Video Production</h3>
-            <p class="service-desc">
+            <div class="service-icon-box" data-edit-icon="svc1_icon">🎬</div>
+            <h3 class="service-name" data-setting="svc1_title">AI Video Production</h3>
+            <p class="service-desc" data-setting="svc1_desc">
               Crafting hyper-realistic AI visuals, custom prompts, and cinematic AI video workflows using Veo 3, Midjourney & ElevenLabs.
             </p>
           </div>
 
           <!-- Service 2 -->
           <div class="service-card">
-            <div class="service-icon-box">✂️</div>
-            <h3 class="service-name">Professional Video Editing</h3>
-            <p class="service-desc">
+            <div class="service-icon-box" data-edit-icon="svc2_icon">✂️</div>
+            <h3 class="service-name" data-setting="svc2_title">Professional Video Editing</h3>
+            <p class="service-desc" data-setting="svc2_desc">
               High-impact YouTube & brand edits focused on hooks, pacing, dynamic transitions, color grading & viewer retention.
             </p>
           </div>
 
           <!-- Service 3 -->
           <div class="service-card">
-            <div class="service-icon-box">🎨</div>
-            <h3 class="service-name">Motion Graphics Design</h3>
-            <p class="service-desc">
+            <div class="service-icon-box" data-edit-icon="svc3_icon">🎨</div>
+            <h3 class="service-name" data-setting="svc3_title">Motion Graphics Design</h3>
+            <p class="service-desc" data-setting="svc3_desc">
               Custom 2D/3D kinetic typography, animated lower thirds, title reveals, and logo animations using After Effects.
             </p>
           </div>
 
           <!-- Service 4 -->
           <div class="service-card">
-            <div class="service-icon-box">✍️</div>
-            <h3 class="service-name">Script Writing</h3>
-            <p class="service-desc">
+            <div class="service-icon-box" data-edit-icon="svc4_icon">✍️</div>
+            <h3 class="service-name" data-setting="svc4_title">Script Writing</h3>
+            <p class="service-desc" data-setting="svc4_desc">
               Engaging script structure, video storytelling, and content strategy tailored to maximize viewer watch time and conversions.
             </p>
           </div>
@@ -365,80 +366,85 @@ function craftHighConvertingAds() {
     <section class="tech-section" id="skills">
       <div class="section-container">
         <div class="section-header center">
-          <span class="section-tag">TECH STACK</span>
-          <h2 class="section-heading">Tools & Software I Master</h2>
+          <span class="section-tag" data-setting="tech_tag">TECH STACK</span>
+          <h2 class="section-heading" data-setting="tech_heading">Tools & Software I Master</h2>
         </div>
 
         <div class="tech-grid">
           <div class="tech-card">
-            <div class="tech-badge pr">Pr</div>
-            <span class="tech-title">Premiere Pro</span>
+            <div class="tech-badge pr" data-setting="tech1_badge">Pr</div>
+            <span class="tech-title" data-setting="tech1_name">Premiere Pro</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge ae">Ae</div>
-            <span class="tech-title">After Effects</span>
+            <div class="tech-badge ae" data-setting="tech2_badge">Ae</div>
+            <span class="tech-title" data-setting="tech2_name">After Effects</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge au">Au</div>
-            <span class="tech-title">Audition</span>
+            <div class="tech-badge au" data-setting="tech3_badge">Au</div>
+            <span class="tech-title" data-setting="tech3_name">Audition</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge veo">Veo</div>
-            <span class="tech-title">Google Flow Veo 3</span>
+            <div class="tech-badge veo" data-setting="tech4_badge">Veo</div>
+            <span class="tech-title" data-setting="tech4_name">Google Flow Veo 3</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge dv">DVR</div>
-            <span class="tech-title">DaVinci Resolve</span>
+            <div class="tech-badge dv" data-setting="tech5_badge">DVR</div>
+            <span class="tech-title" data-setting="tech5_name">DaVinci Resolve</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge el">11</div>
-            <span class="tech-title">ElevenLabs</span>
+            <div class="tech-badge el" data-setting="tech6_badge">11</div>
+            <span class="tech-title" data-setting="tech6_name">ElevenLabs</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge ps">Ps</div>
-            <span class="tech-title">Photoshop</span>
+            <div class="tech-badge ps" data-setting="tech7_badge">Ps</div>
+            <span class="tech-title" data-setting="tech7_name">Photoshop</span>
           </div>
 
           <div class="tech-card">
-            <div class="tech-badge mj">Mj</div>
-            <span class="tech-title">Midjourney</span>
+            <div class="tech-badge mj" data-setting="tech8_badge">Mj</div>
+            <span class="tech-title" data-setting="tech8_name">Midjourney</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 5. Key Stats Section -->
+    <!-- 5. Key Stats / Achievements Section -->
     <section class="stats-section" id="stats">
       <div class="section-container">
+        <div class="section-header center">
+          <span class="section-tag" data-setting="stats_tag">MILESTONES</span>
+          <h2 class="section-heading" data-setting="stats_heading">Achievements &amp; Impact</h2>
+        </div>
+
         <div class="stats-bar">
           <div class="stat-item">
-            <div class="stat-icon">🔴</div>
+            <div class="stat-icon" data-edit-icon="stat1_icon">🔴</div>
             <div class="stat-val" data-setting="subscribers">321K+</div>
-            <div class="stat-lbl">Subscribers</div>
+            <div class="stat-lbl" data-setting="stat1_lbl">Subscribers</div>
           </div>
 
           <div class="stat-item">
-            <div class="stat-icon">👁️</div>
+            <div class="stat-icon" data-edit-icon="stat2_icon">👁️</div>
             <div class="stat-val" data-setting="total_views">118M+</div>
-            <div class="stat-lbl">Total Views</div>
+            <div class="stat-lbl" data-setting="stat2_lbl">Total Views</div>
           </div>
 
           <div class="stat-item">
-            <div class="stat-icon">⏳</div>
+            <div class="stat-icon" data-edit-icon="stat3_icon">⏳</div>
             <div class="stat-val" data-setting="experience_years">4+</div>
-            <div class="stat-lbl">Years Experience</div>
+            <div class="stat-lbl" data-setting="stat3_lbl">Years Experience</div>
           </div>
 
           <div class="stat-item">
-            <div class="stat-icon">⭐</div>
+            <div class="stat-icon" data-edit-icon="stat4_icon">⭐</div>
             <div class="stat-val" data-setting="client_satisfaction">100%</div>
-            <div class="stat-lbl">Client Satisfaction</div>
+            <div class="stat-lbl" data-setting="stat4_lbl">Client Satisfaction</div>
           </div>
         </div>
       </div>
@@ -450,7 +456,7 @@ function craftHighConvertingAds() {
         <div class="hero-about-row">
           <!-- Left About Narrative -->
           <div class="about-left">
-            <span class="section-tag">ABOUT ME</span>
+            <span class="section-tag" data-setting="about_tag">ABOUT ME</span>
             <h2 class="section-heading" data-setting="about_heading">
               I'm a video editor who loves crafting cinematic stories.
             </h2>
@@ -466,7 +472,7 @@ function craftHighConvertingAds() {
           <div class="about-right">
             <div class="info-grid">
               <div class="info-card">
-                <div class="info-icon">👤</div>
+                <div class="info-icon" data-edit-icon="info1_icon">👤</div>
                 <div class="info-content">
                   <span class="info-label">Name</span>
                   <span class="info-val">Shivam Jaiswal</span>
@@ -474,41 +480,41 @@ function craftHighConvertingAds() {
               </div>
 
               <div class="info-card">
-                <div class="info-icon">⏳</div>
+                <div class="info-icon" data-edit-icon="info2_icon">⏳</div>
                 <div class="info-content">
-                  <span class="info-label">Experience</span>
+                  <span class="info-label" data-setting="info2_lbl">Experience</span>
                   <span class="info-val" data-setting="experience_years_label">4+ Years</span>
                 </div>
               </div>
 
               <div class="info-card">
-                <div class="info-icon">✉️</div>
+                <div class="info-icon" data-edit-icon="info3_icon">✉️</div>
                 <div class="info-content">
-                  <span class="info-label">Email</span>
-                  <span class="info-val">shivamjaiswal6267@gmail.com</span>
+                  <span class="info-label" data-setting="info3_lbl">Email</span>
+                  <span class="info-val" data-setting="contact_email_val">shivamjaiswal6267@gmail.com</span>
                 </div>
               </div>
 
               <div class="info-card">
-                <div class="info-icon">📍</div>
+                <div class="info-icon" data-edit-icon="info4_icon">📍</div>
                 <div class="info-content">
-                  <span class="info-label">Location</span>
+                  <span class="info-label" data-setting="info4_lbl">Location</span>
                   <span class="info-val" data-setting="location">India</span>
                 </div>
               </div>
 
               <div class="info-card">
-                <div class="info-icon">🔴</div>
+                <div class="info-icon" data-edit-icon="info5_icon">🔴</div>
                 <div class="info-content">
-                  <span class="info-label">YouTube</span>
+                  <span class="info-label" data-setting="info5_lbl">YouTube</span>
                   <span class="info-val" data-setting="subscribers_label">321K+ Subscribers</span>
                 </div>
               </div>
 
               <div class="info-card">
-                <div class="info-icon">🚀</div>
+                <div class="info-icon" data-edit-icon="info6_icon">🚀</div>
                 <div class="info-content">
-                  <span class="info-label">Availability</span>
+                  <span class="info-label" data-setting="info6_lbl">Availability</span>
                   <span class="info-val text-orange" data-setting="availability">Open to Work</span>
                 </div>
               </div>
@@ -524,33 +530,33 @@ function craftHighConvertingAds() {
         <div class="contact-grid">
           <!-- Contact Info -->
           <div class="contact-info">
-            <span class="section-tag">LET'S WORK TOGETHER</span>
-            <h2 class="section-heading">Get In Touch</h2>
-            <p class="contact-lead">
+            <span class="section-tag" data-setting="contact_tag">LET'S WORK TOGETHER</span>
+            <h2 class="section-heading" data-setting="contact_heading">Get In Touch</h2>
+            <p class="contact-lead" data-setting="contact_lead">
               Have a video editing project, AI production, or motion graphics inquiry? Feel free to reach out anytime!
             </p>
 
             <div class="contact-details">
               <div class="contact-item">
-                <div class="contact-icon">✉️</div>
+                <div class="contact-icon" data-edit-icon="contact_email_icon">✉️</div>
                 <div>
-                  <span class="contact-lbl">Email</span>
-                  <a href="mailto:shivamjaiswal6267@gmail.com" class="contact-link">shivamjaiswal6267@gmail.com</a>
+                  <span class="contact-lbl" data-setting="contact_email_lbl">Email</span>
+                  <a href="mailto:shivamjaiswal6267@gmail.com" class="contact-link" data-setting="contact_email_val">shivamjaiswal6267@gmail.com</a>
                 </div>
               </div>
 
               <div class="contact-item">
-                <div class="contact-icon">📞</div>
+                <div class="contact-icon" data-edit-icon="contact_phone_icon">📞</div>
                 <div>
-                  <span class="contact-lbl">Phone / WhatsApp</span>
-                  <a href="tel:6267031972" class="contact-link">6267031972</a>
+                  <span class="contact-lbl" data-setting="contact_phone_lbl">Phone / WhatsApp</span>
+                  <a href="tel:6267031972" class="contact-link" data-setting="contact_phone_val">6267031972</a>
                 </div>
               </div>
 
               <div class="contact-item">
-                <div class="contact-icon">📍</div>
+                <div class="contact-icon" data-edit-icon="contact_loc_icon">📍</div>
                 <div>
-                  <span class="contact-lbl">Location</span>
+                  <span class="contact-lbl" data-setting="contact_loc_lbl">Location</span>
                   <span class="contact-val" data-setting="location_worldwide">India (Available Worldwide)</span>
                 </div>
               </div>
@@ -561,11 +567,11 @@ function craftHighConvertingAds() {
           <div class="contact-form-box">
             <form id="contact-form" class="contact-form">
               <div class="form-group">
-                <label for="contact-name" class="form-label">Your Name</label>
+                <label for="contact-name" class="form-label" data-setting="contact_name_lbl">Your Name</label>
                 <input type="text" id="contact-name" placeholder="Enter your name" required class="form-input">
               </div>
               <div class="form-group">
-                <label for="contact-service" class="form-label">What do you need?</label>
+                <label for="contact-service" class="form-label" data-setting="contact_service_lbl">What do you need?</label>
                 <select id="contact-service" required class="form-input form-select">
                   <option value="" disabled selected>Select a service</option>
                   <option value="AI Video Production">AI Video Production</option>
@@ -573,13 +579,18 @@ function craftHighConvertingAds() {
                   <option value="Script Writing">Script Writing</option>
                   <option value="Others">Others</option>
                 </select>
+                <div id="ve-contact-services-editor" class="ve-contact-services-editor ve-edit-only">
+                  <div class="ve-cs-header">✏️ Edit Dropdown Services (Live Mode)</div>
+                  <div id="ve-cs-list" class="ve-cs-list"></div>
+                  <button type="button" id="ve-add-cs-btn" class="ve-add-item-btn ve-edit-only" style="width: 100%; margin-top: 6px; padding: 6px 10px;">+ Add Dropdown Option</button>
+                </div>
               </div>
               <div class="form-group">
-                <label for="contact-message" class="form-label">Your Message</label>
-                <textarea id="contact-message" placeholder="Type your message here..." rows="4" required class="form-input"></textarea>
+                <label for="contact-message" class="form-label" data-setting="contact_msg_lbl">Your Message (Optional)</label>
+                <textarea id="contact-message" placeholder="Type your message here (optional)..." rows="4" class="form-input"></textarea>
               </div>
               <button type="submit" class="btn-primary btn-full">
-                SEND MESSAGE 🚀
+                <span data-setting="contact_send_btn">SEND MESSAGE 🚀</span>
               </button>
             </form>
           </div>
@@ -595,7 +606,7 @@ function craftHighConvertingAds() {
             <a href="#" class="brand-logo">
               <span class="logo-icon">▲</span> SHIVAM<span class="text-orange">JAISWAL</span>
             </a>
-            <p>Crafting cinematic AI videos & high-impact edits that convert.</p>
+            <p data-setting="footer_tagline">Crafting cinematic AI videos & high-impact edits that convert.</p>
           </div>
 
           <div class="footer-col">
@@ -610,31 +621,25 @@ function craftHighConvertingAds() {
           </div>
 
           <div class="footer-col">
-            <h4>FOLLOW ME</h4>
+            <h4 data-setting="footer_follow_heading">FOLLOW ME</h4>
             <div class="social-icons">
-              <a href="https://www.youtube.com/@p4prime" target="_blank" rel="noopener noreferrer" class="social-link" title="YouTube">YT</a>
-              <a href="https://www.instagram.com/shivamjaiswaladp?igsi=aXZjaXFhYmw3bnR4" target="_blank" rel="noopener noreferrer" class="social-link" title="Instagram">IG</a>
-              <a href="https://www.fiverr.com/s/xrdeeD4" target="_blank" rel="noopener noreferrer" class="social-link" title="Fiverr">
-                <img src="images/fiverr-logo.png" alt="Fiverr" class="footer-fiverr-img" loading="lazy" decoding="async">
+              <a href="https://www.youtube.com/@p4prime" data-edit-link="link_youtube" target="_blank" rel="noopener noreferrer" class="social-link" title="YouTube">YT</a>
+              <a href="https://www.instagram.com/shivamjaiswaladp?igsi=aXZjaXFhYmw3bnR4" data-edit-link="link_instagram" target="_blank" rel="noopener noreferrer" class="social-link" title="Instagram">IG</a>
+              <a href="https://www.fiverr.com/s/xrdeeD4" data-edit-link="link_fiverr" target="_blank" rel="noopener noreferrer" class="social-link" title="Fiverr">
+                <img data-edit-img="img_fiverr_logo" src="images/fiverr-logo.png" alt="Fiverr" class="footer-fiverr-img" loading="lazy" decoding="async">
               </a>
-              <a href="https://wa.me/916267031972" target="_blank" rel="noopener noreferrer" class="social-link" title="WhatsApp">WA</a>
+              <a href="https://wa.me/916267031972" data-edit-link="link_whatsapp" target="_blank" rel="noopener noreferrer" class="social-link" title="WhatsApp">WA</a>
             </div>
-            <p class="text-orange subtext">Available for freelance work!</p>
-          </div>
-
-          <div class="footer-col">
-            <h4>NEWSLETTER</h4>
-            <p>Subscribe for video editing breakdowns & AI prompts.</p>
-            <div class="newsletter-box">
-              <input type="email" placeholder="Enter your email">
-              <button class="btn-primary">🚀</button>
-            </div>
+            <p class="text-orange subtext" data-setting="footer_availability">Available for freelance work!</p>
           </div>
         </div>
 
         <div class="footer-bottom">
-          <p>© 2026 Shivam Jaiswal. All rights reserved.</p>
-          <p>Made with ❤️ and high-performance smooth scroll canvas.</p>
+          <p id="footer-copyright-trigger" style="user-select: none;">© 2026 Shivam Jaiswal. All rights reserved.</p>
+          <p class="footer-creator-credit" id="footer-creator-credit" style="user-select: none;">
+            Website by <strong class="text-orange">Shivam Jaiswal</strong> • Want a portfolio site like this?
+            <a href="https://forms.gle/PXYL1KHZ3kTU4mQo9" id="creator-order-link" class="creator-order-link" target="_blank" rel="noopener noreferrer">Get Yours Built ↗</a>
+          </p>
         </div>
       </div>
     </footer>
@@ -645,18 +650,18 @@ function craftHighConvertingAds() {
         <div class="modal-header-sticky">
           <div class="modal-header">
             <div>
-              <span class="section-tag">PORTFOLIO SHOWCASE</span>
-              <h2 class="modal-title">All Featured Projects</h2>
+              <span class="section-tag" data-setting="projects_modal_tag">PORTFOLIO SHOWCASE</span>
+              <h2 class="modal-title" data-setting="projects_modal_title">All Featured Projects</h2>
             </div>
             <button class="modal-close-btn" id="close-projects-modal-btn" aria-label="Close modal">✕</button>
           </div>
 
           <div class="modal-filters">
-            <button class="filter-tab active" data-filter="all">All Work</button>
-            <button class="filter-tab" data-filter="ai-video">AI Video</button>
-            <button class="filter-tab" data-filter="editing">Video Editing</button>
-            <button class="filter-tab" data-filter="motion">Motion Graphics</button>
-            <button class="filter-tab" data-filter="scripting">Script Writing</button>
+            <button class="filter-tab active" data-filter="all" data-setting="filter_all_lbl">All Work</button>
+            <button class="filter-tab" data-filter="ai-video" data-setting="filter_ai_lbl">AI Video</button>
+            <button class="filter-tab" data-filter="editing" data-setting="filter_editing_lbl">Video Editing</button>
+            <button class="filter-tab" data-filter="motion" data-setting="filter_motion_lbl">Motion Graphics</button>
+            <button class="filter-tab" data-filter="scripting" data-setting="filter_scripting_lbl">Script Writing</button>
           </div>
         </div>
 
@@ -813,8 +818,8 @@ function craftHighConvertingAds() {
       <div class="modal-container glass-panel faq-modal-container" data-lenis-prevent>
         <div class="modal-header">
           <div>
-            <span class="section-tag">FREQUENTLY ASKED QUESTIONS</span>
-            <h2 class="modal-title">Quick Questions & Answers</h2>
+            <span class="section-tag" data-setting="faq_modal_tag">FREQUENTLY ASKED QUESTIONS</span>
+            <h2 class="modal-title" data-setting="faq_modal_title">Quick Questions & Answers</h2>
           </div>
           <button class="modal-close-btn" id="close-faq-btn" aria-label="Close FAQ modal">✕</button>
         </div>
@@ -822,71 +827,71 @@ function craftHighConvertingAds() {
         <div class="faq-accordion">
           <div class="faq-item">
             <button class="faq-question">
-              <span>What is AI Video Production?</span>
+              <span data-setting="faq_q1">What is AI Video Production?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>I create hyper-realistic AI generated videos using Google Flow Veo 3, Midjourney and ElevenLabs. The final output looks so real that viewers cannot tell it was made with AI.</p>
+              <p data-setting="faq_a1">I create hyper-realistic AI generated videos using Google Flow Veo 3, Midjourney and ElevenLabs. The final output looks so real that viewers cannot tell it was made with AI.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-question">
-              <span>What does Professional Video Editing include?</span>
+              <span data-setting="faq_q2">What does Professional Video Editing include?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>Full post-production editing in Adobe Premiere Pro and After Effects — cuts, transitions, color grading, sound design, motion graphics and captions.</p>
+              <p data-setting="faq_a2">Full post-production editing in Adobe Premiere Pro and After Effects — cuts, transitions, color grading, sound design, motion graphics and captions.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-question">
-              <span>What is Motion Graphics Design?</span>
+              <span data-setting="faq_q3">What is Motion Graphics Design?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>Custom 2D/3D animated text, logo reveals, kinetic typography, lower thirds and visual effects created in After Effects and Photoshop.</p>
+              <p data-setting="faq_a3">Custom 2D/3D animated text, logo reveals, kinetic typography, lower thirds and visual effects created in After Effects and Photoshop.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-question">
-              <span>What does Script Writing include?</span>
+              <span data-setting="faq_q4">What does Script Writing include?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>I write engaging video scripts with strong hooks, story structure and call to action — optimized for retention and conversions.</p>
+              <p data-setting="faq_a4">I write engaging video scripts with strong hooks, story structure and call to action — optimized for retention and conversions.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-question">
-              <span>How long does delivery take?</span>
+              <span data-setting="faq_q5">How long does delivery take?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>AI Video (15 sec) — 3 days, AI Video (30 sec) — 4 days, AI Video (60 sec) — 7 days. Rush delivery available as add-on.</p>
+              <p data-setting="faq_a5">AI Video (15 sec) — 3 days, AI Video (30 sec) — 4 days, AI Video (60 sec) — 7 days. Rush delivery available as add-on.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-question">
-              <span>Do you work with international clients?</span>
+              <span data-setting="faq_q6">Do you work with international clients?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>Yes, I work with clients worldwide. Communication in English, delivery via Fiverr or direct.</p>
+              <p data-setting="faq_a6">Yes, I work with clients worldwide. Communication in English, delivery via Fiverr or direct.</p>
             </div>
           </div>
 
           <div class="faq-item">
             <button class="faq-question">
-              <span>Can I request revisions?</span>
+              <span data-setting="faq_q7">Can I request revisions?</span>
               <span class="faq-icon">+</span>
             </button>
             <div class="faq-answer">
-              <p>Yes — Basic plan: 3 revisions, Standard: 6 revisions, Premium: Unlimited revisions.</p>
+              <p data-setting="faq_a7">Yes — Basic plan: 3 revisions, Standard: 6 revisions, Premium: Unlimited revisions.</p>
             </div>
           </div>
         </div>
@@ -898,7 +903,7 @@ function craftHighConvertingAds() {
       <div class="modal-container glass-panel experience-modal-container" data-lenis-prevent>
         <div class="modal-header">
           <div>
-            <span class="section-tag">MY JOURNEY & EXPERIENCE</span>
+            <span class="section-tag" data-setting="exp_modal_tag">MY JOURNEY & EXPERIENCE</span>
             <h2 class="modal-title" data-setting="experience_modal_title">4+ Years Career Timeline</h2>
           </div>
           <button class="modal-close-btn" id="close-experience-modal-btn" aria-label="Close timeline modal">✕</button>
@@ -916,9 +921,9 @@ function craftHighConvertingAds() {
                   <span class="node-dot"></span>
                 </div>
                 <div class="timeline-content glass-panel">
-                  <span class="timeline-year-tag">2021</span>
-                  <h4 class="timeline-title">The Foundation</h4>
-                  <p>Started learning video editing from scratch.</p>
+                  <span class="timeline-year-tag" data-setting="exp_y1">2021</span>
+                  <h4 class="timeline-title" data-setting="exp_t1">The Foundation</h4>
+                  <p data-setting="exp_d1">Started learning video editing from scratch.</p>
                 </div>
               </div>
 
@@ -927,9 +932,9 @@ function craftHighConvertingAds() {
                   <span class="node-dot"></span>
                 </div>
                 <div class="timeline-content glass-panel">
-                  <span class="timeline-year-tag">2022</span>
-                  <h4 class="timeline-title">YouTube Channel Launch</h4>
-                  <p>Launched personal YouTube gaming channel, started editing and uploading gameplay videos.</p>
+                  <span class="timeline-year-tag" data-setting="exp_y2">2022</span>
+                  <h4 class="timeline-title" data-setting="exp_t2">YouTube Channel Launch</h4>
+                  <p data-setting="exp_d2">Launched personal YouTube gaming channel, started editing and uploading gameplay videos.</p>
                 </div>
               </div>
 
@@ -938,9 +943,9 @@ function craftHighConvertingAds() {
                   <span class="node-dot"></span>
                 </div>
                 <div class="timeline-content glass-panel">
-                  <span class="timeline-year-tag">2023</span>
-                  <h4 class="timeline-title">Local Commercial AI Ads</h4>
-                  <p>Started creating video ads for local businesses using video editing and ElevenLabs AI voiceover.</p>
+                  <span class="timeline-year-tag" data-setting="exp_y3">2023</span>
+                  <h4 class="timeline-title" data-setting="exp_t3">Local Commercial AI Ads</h4>
+                  <p data-setting="exp_d3">Started creating video ads for local businesses using video editing and ElevenLabs AI voiceover.</p>
                 </div>
               </div>
 
@@ -949,9 +954,9 @@ function craftHighConvertingAds() {
                   <span class="node-dot"></span>
                 </div>
                 <div class="timeline-content glass-panel">
-                  <span class="timeline-year-tag">2024</span>
-                  <h4 class="timeline-title">100K Subscribers Milestone</h4>
-                  <p>Continued making ads for local businesses. Gaming YouTube channel reached 100K subscribers.</p>
+                  <span class="timeline-year-tag" data-setting="exp_y4">2024</span>
+                  <h4 class="timeline-title" data-setting="exp_t4">100K Subscribers Milestone</h4>
+                  <p data-setting="exp_d4">Continued making ads for local businesses. Gaming YouTube channel reached 100K subscribers.</p>
                 </div>
               </div>
 
@@ -960,9 +965,9 @@ function craftHighConvertingAds() {
                   <span class="node-dot"></span>
                 </div>
                 <div class="timeline-content glass-panel">
-                  <span class="timeline-year-tag">2025</span>
-                  <h4 class="timeline-title">300K+ Subscribers & Corporate Editing</h4>
-                  <p>Gaming channel crossed 300K subscribers. Started working with small companies.</p>
+                  <span class="timeline-year-tag" data-setting="exp_y5">2025</span>
+                  <h4 class="timeline-title" data-setting="exp_t5">300K+ Subscribers & Corporate Editing</h4>
+                  <p data-setting="exp_d5">Gaming channel crossed 300K subscribers. Started working with small companies.</p>
                 </div>
               </div>
 
@@ -971,9 +976,9 @@ function craftHighConvertingAds() {
                   <span class="node-dot"></span>
                 </div>
                 <div class="timeline-content glass-panel">
-                  <span class="timeline-year-tag">2026</span>
-                  <h4 class="timeline-title">Fiverr Global & Founded ADP Agency</h4>
-                  <p>Listed on Fiverr, started working with bigger companies worldwide, and founded ADP (Aapka Digital Partner) — a digital marketing agency.</p>
+                  <span class="timeline-year-tag" data-setting="exp_y6">2026</span>
+                  <h4 class="timeline-title" data-setting="exp_t6">Fiverr Global & Founded ADP Agency</h4>
+                  <p data-setting="exp_d6">Listed on Fiverr, started working with bigger companies worldwide, and founded ADP (Aapka Digital Partner) — a digital marketing agency.</p>
                 </div>
               </div>
             </div>
@@ -988,8 +993,8 @@ function craftHighConvertingAds() {
       <div class="modal-header-sticky">
         <div class="modal-header">
           <div>
-            <span class="section-tag text-orange">TRANSPARENT RATES</span>
-            <h2 class="modal-title">Pricing & Packages</h2>
+            <span class="section-tag text-orange" data-setting="pricing_tag">TRANSPARENT RATES</span>
+            <h2 class="modal-title" data-setting="pricing_heading">Pricing & Packages</h2>
             <p class="pricing-modal-subtitle" data-setting="pricing_subtitle" style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">High-ROI Video Ads Tailored for Brands & Creators</p>
           </div>
           <button class="modal-close-btn" id="close-pricing-modal-btn" aria-label="Close modal">✕</button>
@@ -1001,7 +1006,7 @@ function craftHighConvertingAds() {
         <!-- Package 1: AI Video Ads -->
         <div class="pricing-card package-card-ai" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
-            <div style="font-size: 32px; margin-bottom: 8px;">🤖</div>
+            <div data-edit-icon="ai_pkg_icon" style="font-size: 32px; margin-bottom: 8px;">🤖</div>
             <h3 data-setting="ai_pkg_title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">AI Video Ads</h3>
             <p data-setting="ai_pkg_desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">Original Script + AI Characters + ElevenLabs Voiceover + Sound & Edit</p>
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
@@ -1029,13 +1034,13 @@ function craftHighConvertingAds() {
         <!-- Package 2: Motion Graphics -->
         <div class="pricing-card package-card-motion" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
-            <div style="font-size: 32px; margin-bottom: 8px;">🎨</div>
+            <div data-edit-icon="motion_pkg_icon" style="font-size: 32px; margin-bottom: 8px;">🎨</div>
             <h3 data-setting="motion_pkg_title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">Motion Graphics</h3>
             <p data-setting="motion_pkg_desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">3D Typography + Kinetic VFX + Sound Design + Custom Script</p>
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px;">
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 30s:</span> <span data-setting="motion_30s_price" style="font-weight: 800; color: var(--orange-primary);">₹1,000</span></div>
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 60s:</span> <span data-setting="motion_60s_price" style="font-weight: 800; color: var(--orange-primary);">₹2,000</span></div>
-              <div style="display: flex; justify-content: space-between;"><span style="color: var(--text-muted);">Up to 90s:</span> <span data-setting="motion_90s_price" style="font-weight: 800; color: var(--orange-primary);">₹3,000</span></div>
+              <div style="display: flex; justify-content: space-between;"><span data-setting="motion_30s_lbl" style="color: var(--text-muted);">Up to 30s:</span> <span data-setting="motion_30s_price" style="font-weight: 800; color: var(--orange-primary);">₹1,000</span></div>
+              <div style="display: flex; justify-content: space-between;"><span data-setting="motion_60s_lbl" style="color: var(--text-muted);">Up to 60s:</span> <span data-setting="motion_60s_price" style="font-weight: 800; color: var(--orange-primary);">₹2,000</span></div>
+              <div style="display: flex; justify-content: space-between;"><span data-setting="motion_90s_lbl" style="color: var(--text-muted);">Up to 90s:</span> <span data-setting="motion_90s_price" style="font-weight: 800; color: var(--orange-primary);">₹3,000</span></div>
             </div>
           </div>
           <button class="btn-primary pricing-cta-btn" data-service="Video Editing" style="margin-top: 24px; width: 100%; justify-content: center;">
@@ -1046,7 +1051,7 @@ function craftHighConvertingAds() {
         <!-- Package 3: Footage Editing -->
         <div class="pricing-card package-card-standard" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
-            <div style="font-size: 32px; margin-bottom: 8px;">✂️</div>
+            <div data-edit-icon="footage_pkg_icon" style="font-size: 32px; margin-bottom: 8px;">✂️</div>
             <h3 data-setting="footage_pkg_title" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">Footage Editing</h3>
             <p data-setting="footage_pkg_desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">Pacing, Retention Hooks & Kinetic Subtitles for your raw footage</p>
             <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px;">
@@ -1085,6 +1090,197 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=7.1"></script>
+  <!-- Hidden Developer / Admin Mode Modal (Prototype) -->
+  <div id="admin-dev-modal" class="modal-overlay">
+    <div class="modal-container glass-panel admin-modal-container" data-lenis-prevent>
+      <div class="modal-header-sticky">
+        <div class="modal-header">
+          <div>
+            <span class="section-tag text-orange">DEVELOPER MODE</span>
+            <h2 class="modal-title">Portfolio Control Panel</h2>
+            <span id="admin-mode-badge" class="admin-mode-badge">Prototype Preview Mode</span>
+          </div>
+          <button class="modal-close-btn" id="close-admin-modal-btn" aria-label="Close Developer Mode">✕</button>
+        </div>
+      </div>
+
+      <!-- Password Unlock Screen -->
+      <div id="admin-login-view" class="admin-login-view">
+        <div class="admin-lock-icon">🔐</div>
+        <h3 class="admin-login-title">Enter Developer Password</h3>
+        <p id="admin-login-hint" class="admin-login-hint">
+          Prototype Preview Mode active. Enter <code>demo1234</code> to test UI, or connect your Google Apps Script URL for live cloud saving.
+        </p>
+        <form id="admin-login-form" class="admin-login-form">
+          <input type="password" id="admin-password-input" class="form-input" placeholder="Enter password..." required autocomplete="current-password">
+          <button type="submit" class="btn-primary btn-full" id="admin-unlock-btn">UNLOCK DEVELOPER MODE 🚀</button>
+        </form>
+        <p id="admin-login-error" class="admin-error-msg"></p>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="admin-dashboard-view" class="admin-dashboard-view" style="display: none;">
+        <div class="admin-toolbar">
+          <div class="admin-tabs">
+            <span class="admin-tab-btn active">🎬 Videos Manager (<span id="admin-video-count">0</span>)</span>
+          </div>
+          <button type="button" id="admin-save-all-btn" class="btn-primary">SAVE &amp; PUBLISH 💾</button>
+        </div>
+        <p id="admin-save-status" class="admin-save-status"></p>
+
+        <!-- Videos Manager -->
+        <div id="admin-tab-videos" class="admin-tab-panel active">
+          <div class="admin-card-box">
+            <h4 class="admin-box-title" id="admin-video-form-title">➕ Add New Video</h4>
+            <div class="admin-form-grid">
+              <div class="admin-field">
+                <label>YouTube / Shorts Link *</label>
+                <input type="text" id="admin-new-yt" class="form-input" placeholder="https://youtu.be/... or /shorts/...">
+              </div>
+              <div class="admin-field">
+                <label>Title (Blank = Auto from YouTube)</label>
+                <input type="text" id="admin-new-title" class="form-input" placeholder="Optional custom title">
+              </div>
+              <div class="admin-field">
+                <label>Placement</label>
+                <select id="admin-new-placement" class="form-input form-select">
+                  <option value="All Only">All Only (View All Modal)</option>
+                  <option value="Carousel + All">Carousel + All</option>
+                  <option value="Hero Showreel">Hero Showreel (Replaces current)</option>
+                </select>
+              </div>
+              <div class="admin-field">
+                <label>Badge (Optional)</label>
+                <input type="text" id="admin-new-badge" class="form-input" placeholder="e.g. AI COMMERCIAL">
+              </div>
+              <div class="admin-field admin-field-full">
+                <label>Custom Thumbnail URL (Optional)</label>
+                <input type="text" id="admin-new-thumb" class="form-input" placeholder="Leave blank for YouTube thumbnail">
+              </div>
+              <div class="admin-field admin-field-full">
+                <label>Categories (Select 1 or more)</label>
+                <div class="admin-checkbox-group" id="admin-new-categories">
+                  <label><input type="checkbox" value="AI Video" checked> AI Video</label>
+                  <label><input type="checkbox" value="Video Editing" checked> Video Editing</label>
+                  <label><input type="checkbox" value="Motion Graphics"> Motion Graphics</label>
+                  <label><input type="checkbox" value="Script Writing"> Script Writing</label>
+                  <label><input type="checkbox" value="All"> All</label>
+                </div>
+              </div>
+              <div class="admin-field admin-field-full">
+                <label>Description (Blank = Auto-generated)</label>
+                <input type="text" id="admin-new-desc" class="form-input" placeholder="Short description...">
+              </div>
+              <div class="admin-field admin-field-full">
+                <label>Tags (Comma separated)</label>
+                <input type="text" id="admin-new-tags" class="form-input" placeholder="Premiere Pro, ElevenLabs, Reel">
+              </div>
+            </div>
+            <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="admin-add-video-btn" class="btn-outline">+ ADD TO LIST</button>
+              <button type="button" id="admin-cancel-edit-btn" class="ve-btn ve-btn-ghost" style="display: none;">Cancel Edit</button>
+            </div>
+          </div>
+
+          <div class="admin-card-box">
+            <h4 class="admin-box-title">📋 Current Portfolio Videos (Edit Details / Placement / Delete)</h4>
+            <div id="admin-videos-list" class="admin-videos-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Live-Edit Floating Toolbar (Hidden until unlocked) -->
+  <div id="visual-edit-toolbar" class="visual-edit-toolbar" aria-hidden="true">
+    <div class="visual-toolbar-inner">
+      <div class="visual-toolbar-brand">
+        <span class="visual-live-dot"></span>
+        <span>LIVE EDIT MODE</span>
+        <span id="visual-edit-status-pill" class="visual-status-pill">Click any text or icon to edit</span>
+      </div>
+      <div class="visual-toolbar-actions">
+        <button type="button" id="ve-open-videos-btn" class="ve-btn ve-btn-ghost">🎬 Videos</button>
+        <button type="button" id="ve-open-media-btn" class="ve-btn ve-btn-ghost">🖼 Logos &amp; Links</button>
+        <button type="button" id="ve-toggle-lock-btn" class="ve-btn ve-btn-ghost" title="Toggle Watch-to-Unlock Pricing">🔒 Pricing Lock: <strong id="ve-lock-state">Yes</strong></button>
+        <button type="button" id="ve-reset-saved-btn" class="ve-btn ve-btn-ghost" title="Undo unsaved edits and restore last saved layout">↩️ Reset</button>
+        <button type="button" id="ve-save-publish-btn" class="ve-btn ve-btn-primary">💾 SAVE &amp; PUBLISH</button>
+        <button type="button" id="ve-exit-btn" class="ve-btn ve-btn-danger">🚪 Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Feedback / Limit Toast Notification -->
+  <div id="visual-limit-toast" class="visual-limit-toast" role="alert" aria-live="polite"></div>
+
+  <!-- Visual Icon Picker Popover -->
+  <div id="visual-icon-picker" class="visual-icon-picker" data-lenis-prevent role="dialog" aria-label="Choose Icon">
+    <div class="vip-header">
+      <span>Choose Icon</span>
+      <button type="button" id="vip-close-btn" class="vip-close" aria-label="Close icon picker">✕</button>
+    </div>
+    <div class="vip-grid" id="vip-grid" data-lenis-prevent></div>
+    <div class="vip-custom-row">
+      <input type="text" id="vip-custom-input" class="form-input" placeholder="Paste any emoji or text...">
+      <button type="button" id="vip-apply-custom-btn" class="ve-btn ve-btn-primary">Apply</button>
+    </div>
+  </div>
+
+  <!-- Visual Logos & Links Editor Modal (Categorized by Heading) -->
+  <div id="visual-media-modal" class="modal-overlay" data-lenis-prevent>
+    <div class="modal-container glass-panel admin-modal-container" data-lenis-prevent>
+      <div class="modal-header-sticky">
+        <div class="modal-header">
+          <div>
+            <span class="section-tag text-orange">LOGOS, ICONS &amp; LINKS</span>
+            <h2 class="modal-title">Customize Section Logos &amp; Social Links</h2>
+          </div>
+          <button class="modal-close-btn" id="close-visual-media-btn" aria-label="Close Media Editor">✕</button>
+        </div>
+      </div>
+      <div class="admin-dashboard-view">
+        <div class="admin-locked-banner">
+          🔒 <strong>Name, Copyright &amp; Hero Theme Photos</strong> stay intact. Note: Showreel video thumbnails are edited inside <strong>🎬 Videos</strong>.
+        </div>
+
+        <!-- Category 1: Find Me On & Follow Me On -->
+        <div class="admin-card-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h4 class="admin-box-title" style="margin-bottom: 0;">🔍 Find Me On &amp; 👇 Follow Me (Synced)</h4>
+            <button type="button" id="vm-add-social-btn" class="ve-add-item-btn" style="display: inline-flex; padding: 6px 12px;">+ Add Social Link</button>
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Choose a platform logo from dropdown OR paste a custom image URL if you want another icon. Leave link blank to hide.</p>
+          <div id="vm-social-links-list" class="vm-category-rows"></div>
+        </div>
+
+        <!-- Category 2: Services I Offer -->
+        <div class="admin-card-box">
+          <h4 class="admin-box-title">🎬 Services I Offer — Custom Logo URL (Optional)</h4>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Paste a PNG/SVG logo URL to replace any Service emoji icon, or leave blank to use the emoji picker.</p>
+          <div id="vm-services-logos-list" class="admin-form-grid"></div>
+        </div>
+
+        <!-- Category 3: Tools & Software I Master -->
+        <div class="admin-card-box">
+          <h4 class="admin-box-title">🛠️ Tools &amp; Software I Master — Preset Logo or Image URL</h4>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Pick a built-in software logo from the dropdown OR paste any custom PNG/SVG logo link.</p>
+          <div id="vm-tech-logos-list" class="vm-category-rows"></div>
+        </div>
+
+        <!-- Category 4: Achievements & Impact -->
+        <div class="admin-card-box">
+          <h4 class="admin-box-title">🏆 Achievements &amp; Impact — Custom Logo URL (Optional)</h4>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Paste a PNG/SVG logo URL for any Achievement card, or leave blank to use the emoji icon.</p>
+          <div id="vm-stats-logos-list" class="admin-form-grid"></div>
+        </div>
+
+        <div style="margin-top: 18px; display: flex; gap: 12px; justify-content: flex-end;">
+          <button type="button" id="vm-apply-btn" class="btn-primary">APPLY TO LIVE SITE ✅</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=9.4"></script>
 </body>
 </html>

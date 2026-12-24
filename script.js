@@ -316,13 +316,26 @@
       const service = serviceSelect ? serviceSelect.value : '';
       const message = messageInput ? messageInput.value.trim() : '';
 
-      if (!name || !service || !message) {
-        alert('Please fill out all fields and select a service.');
+      if (!name || !service) {
+        alert('Please enter your name and select a service.');
         return;
       }
 
-      const formattedText = `Hi Shivam, my name is ${name}. I need help with: ${service}. Message: ${message}`;
-      const whatsappUrl = `https://wa.me/916267031972?text=${encodeURIComponent(formattedText)}`;
+      const waSocial = Array.isArray(window.portfolioSocialLinks)
+        ? window.portfolioSocialLinks.find(s => s && (s.platform === 'whatsapp' || /wa\.me\//i.test(s.url || '')))
+        : null;
+      const rawWa = (waSocial && waSocial.url) || (window.portfolioSettings && window.portfolioSettings.link_whatsapp) || '';
+      const rawPhone = (window.portfolioSettings && window.portfolioSettings.contact_phone_val) || '6267031972';
+      const waMatch = rawWa.match(/wa\.me\/(\d+)/i);
+      const phoneDigits = rawPhone.replace(/\D+/g, '');
+      const targetWaNumber = waMatch
+        ? waMatch[1]
+        : (phoneDigits.length === 10 ? `91${phoneDigits}` : (phoneDigits || '916267031972'));
+
+      const formattedText = message
+        ? `Hi, my name is ${name}. I need help with: ${service}. Message: ${message}`
+        : `Hi, my name is ${name}. I need help with: ${service}.`;
+      const whatsappUrl = `https://wa.me/${targetWaNumber}?text=${encodeURIComponent(formattedText)}`;
 
       if (window.gtag) gtag('event', 'contact_click', { event_category: 'Conversion', method: 'WhatsApp' });
 
@@ -339,10 +352,13 @@
     // Tab 1 (Projects) — leave empty for the first sheet tab
     sheetName: '',
     // Tab 2 (Settings) — optional second tab for variable stats, bio & pricing (Main Name stays locked!)
-    settingsSheetName: 'Settings'
+    settingsSheetName: 'Settings',
+    // Optional Google Apps Script Web App URL for live saving from Hidden Developer Mode (leave empty for Prototype Preview Mode)
+    adminWebAppUrl: 'https://script.google.com/macros/s/AKfycbyoEFlME_9iTS-w_YaREew7_HjPOuzndZolypKlpE2smdvRMRQh7CMwKeK5KBoZZolSSQ/exec'
   };
 
   window.pricingLockRequired = true;
+  window.portfolioSettings = {};
 
   const defaultProjectsData = [
     {
@@ -509,6 +525,15 @@
     return { youtubeId: raw, isShortsUrl };
   }
 
+  function slugifyCategoryLabel(label) {
+    return String(label || '')
+      .toLowerCase()
+      .trim()
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
   function normalizeCategorySlugs(rawCategories, rawTags, rawBadge) {
     const combined = [rawCategories, rawTags, rawBadge]
       .filter(Boolean)
@@ -516,7 +541,10 @@
       .toLowerCase();
 
     if (/\b(all|all work|sab|sab kuch|everything)\b/.test(combined)) {
-      return 'ai-video editing motion scripting';
+      const allKnown = (window.portfolioCategories || [])
+        .map(c => c.slug)
+        .filter(s => s && s !== 'all');
+      return allKnown.length > 0 ? allKnown.join(' ') : 'ai-video editing motion scripting';
     }
 
     const slugs = new Set();
@@ -532,6 +560,26 @@
     if (/(script[\s\-_]*writ|scripting|script|story|narrative|copy)/.test(combined)) {
       slugs.add('scripting');
     }
+
+    // Match any dynamic custom category labels/slugs user created in View All Work
+    if (Array.isArray(window.portfolioCategories)) {
+      window.portfolioCategories.forEach(cat => {
+        if (!cat || cat.slug === 'all') return;
+        const lbl = String(cat.label || '').toLowerCase();
+        if ((cat.slug && combined.includes(cat.slug)) || (lbl && combined.includes(lbl))) {
+          slugs.add(cat.slug);
+        }
+      });
+    }
+
+    // Also turn explicitly comma-separated rawCategories tokens into slugs if needed
+    String(rawCategories || '')
+      .split(',')
+      .map(s => slugifyCategoryLabel(s))
+      .filter(Boolean)
+      .forEach(s => {
+        if (s !== 'all' && s !== 'all-work') slugs.add(s);
+      });
 
     if (slugs.size === 0) {
       return 'ai-video editing';
@@ -792,18 +840,19 @@
     const idxValue = headers.findIndex(h => h === 'value' || h.includes('value'));
     if (idxKey === -1 || idxValue === -1) return null;
 
-    // Anti-resale lock: never allow Main Name or contact identity to be overridden from the Sheet
+    // Anti-resale lock: never allow Main Name or copyright to be overridden from the Sheet
     const lockedKeys = new Set([
-      'name', 'main_name', 'brand_name', 'email', 'phone', 'whatsapp',
-      'youtube_url', 'instagram_url', 'fiverr_url', 'copyright'
+      'name', 'main_name', 'brand_name', 'copyright'
     ]);
 
     const settings = {};
     dataRows.forEach(row => {
       const k = getCell(row, idxKey).toLowerCase().replace(/[\s-]+/g, '_');
       const v = getCell(row, idxValue);
-      if (k && v !== '' && !lockedKeys.has(k)) {
-        settings[k] = v;
+      if (k && !lockedKeys.has(k)) {
+        if (v !== '' || k.startsWith('link_')) {
+          settings[k] = v;
+        }
       }
     });
 
@@ -812,41 +861,80 @@
 
   function applyPortfolioSettings(settings) {
     if (!settings || typeof settings !== 'object') return;
+    window.portfolioSettings = Object.assign({}, window.portfolioSettings || {}, settings);
 
+    const lockedKeys = new Set(['name', 'main_name', 'brand_name', 'copyright', 'img_hero_bg', 'img_hero_face']);
     const setElementsText = (key, text) => {
-      if (!text) return;
+      if (text === undefined || text === null || text === '' || lockedKeys.has(key)) return;
       document.querySelectorAll(`[data-setting="${key}"]`).forEach(el => {
         el.textContent = text;
       });
     };
 
-    const directKeys = [
-      'hero_badge', 'hero_role', 'hero_agency_line', 'hero_tagline', 'hero_subtext',
-      'subscribers', 'total_views', 'client_satisfaction', 'about_heading', 'about_bio',
-      'availability', 'pricing_subtitle',
-      'ai_pkg_title', 'ai_pkg_desc', 'ai_opt1_label', 'ai_opt1_price', 'ai_opt1_sub',
-      'ai_opt2_label', 'ai_opt2_price', 'ai_opt2_sub',
-      'motion_pkg_title', 'motion_pkg_desc', 'motion_30s_price', 'motion_60s_price', 'motion_90s_price',
-      'footage_pkg_title', 'footage_pkg_desc', 'footage_rate_price', 'footage_rate_unit', 'footage_rate_sub'
-    ];
+    if (typeof window.hydrateDynamicSectionsFromSettings === 'function') {
+      window.hydrateDynamicSectionsFromSettings(window.portfolioSettings);
+    }
 
-    directKeys.forEach(k => {
-      if (settings[k]) setElementsText(k, settings[k]);
+    Object.keys(settings).forEach(k => {
+      if (lockedKeys.has(k) || k.endsWith('_json')) return;
+      const val = settings[k];
+
+      if (k.startsWith('img_')) {
+        if (val) {
+          document.querySelectorAll(`[data-edit-img="${k}"]`).forEach(img => {
+            img.src = val;
+          });
+        }
+        return;
+      }
+
+      if (k.startsWith('link_')) {
+        const cleanUrl = (val || '').trim();
+        const isHidden = !cleanUrl || /^(none|hide|off)$/i.test(cleanUrl);
+        document.querySelectorAll(`[data-edit-link="${k}"]`).forEach(a => {
+          if (isHidden) {
+            a.style.display = 'none';
+          } else {
+            a.style.display = '';
+            a.href = cleanUrl;
+          }
+        });
+        return;
+      }
+
+      if (val && document.querySelector(`[data-edit-icon="${k}"]`)) {
+        document.querySelectorAll(`[data-edit-icon="${k}"]`).forEach(el => {
+          el.textContent = val;
+        });
+      }
+
+      if (val) {
+        setElementsText(k, val);
+      }
     });
 
-    if (settings.experience_years) {
-      const exp = settings.experience_years;
-      setElementsText('experience_years', exp);
-      setElementsText('experience_years_label', `${exp} Years`);
-      setElementsText('experience_modal_title', `${exp} Years Career Timeline`);
+    if (settings.contact_email_val) {
+      document.querySelectorAll('a.contact-link[data-setting="contact_email_val"]').forEach(a => {
+        a.href = `mailto:${settings.contact_email_val.trim()}`;
+      });
     }
 
-    if (settings.subscribers) {
+    if (settings.contact_phone_val) {
+      document.querySelectorAll('a.contact-link[data-setting="contact_phone_val"]').forEach(a => {
+        a.href = `tel:${settings.contact_phone_val.trim()}`;
+      });
+    }
+
+    if (settings.experience_years && !settings.experience_years_label) {
+      setElementsText('experience_years_label', `${settings.experience_years} Years`);
+    }
+    if (settings.experience_years && !settings.experience_modal_title) {
+      setElementsText('experience_modal_title', `${settings.experience_years} Years Career Timeline`);
+    }
+    if (settings.subscribers && !settings.subscribers_label) {
       setElementsText('subscribers_label', `${settings.subscribers} Subscribers`);
     }
-
-    if (settings.location) {
-      setElementsText('location', settings.location);
+    if (settings.location && !settings.location_worldwide) {
       setElementsText('location_worldwide', `${settings.location} (Available Worldwide)`);
     }
 
@@ -855,6 +943,10 @@
       window.pricingLockRequired = !(/^(no|false|0|unlocked|open|off)$/.test(lockVal));
       if (typeof window.updatePricingWidgetUI === 'function') {
         window.updatePricingWidgetUI();
+      }
+      const veLockEl = document.getElementById('ve-lock-state');
+      if (veLockEl) {
+        veLockEl.textContent = window.pricingLockRequired === false ? 'No' : 'Yes';
       }
     }
   }
@@ -1335,7 +1427,14 @@
     window.closeModal = closeModal;
 
     if (!modal._modalEventsBound) {
-      if (openBtn) openBtn.addEventListener('click', openModal);
+      if (openBtn) {
+      openBtn.addEventListener('click', (e) => {
+        if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting], [data-edit-icon]')) {
+          return;
+        }
+        openModal();
+      });
+    }
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
       // Close when clicking outside container
@@ -1353,30 +1452,37 @@
       modal._modalEventsBound = true;
     }
 
-    // Category Filters
-    const filterTabs = modal.querySelectorAll('.filter-tab');
-    const modalCards = modal.querySelectorAll('.modal-project-card');
+    // Category Filters (Delegated so dynamic add/remove tabs work seamlessly)
+    const filtersBar = modal.querySelector('.modal-filters');
+    if (filtersBar && !filtersBar._filtersBound) {
+      filtersBar.addEventListener('click', (e) => {
+        if (e.target.closest('.ve-chip-del-btn, .ve-add-item-btn')) return;
+        const tab = e.target.closest('.filter-tab');
+        if (!tab) return;
 
-    filterTabs.forEach(tab => {
-      tab.onclick = () => {
-        filterTabs.forEach(t => t.classList.remove('active'));
+        modal.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
 
         const filter = tab.getAttribute('data-filter') || '';
-        modalCards.forEach(card => {
-          const category = card.getAttribute('data-category') || '';
-          if (filter === 'all' || category.includes(filter)) {
+        modal.querySelectorAll('.modal-project-card').forEach(card => {
+          const category = (card.getAttribute('data-category') || '').toLowerCase();
+          if (filter === 'all' || category.split(/\s+/).includes(filter.toLowerCase()) || category.includes(filter.toLowerCase())) {
             card.classList.remove('hide');
           } else {
             card.classList.add('hide');
           }
         });
-      };
-    });
+      });
+      filtersBar._filtersBound = true;
+    }
 
+    const modalCards = modal.querySelectorAll('.modal-project-card');
     // Open Cinema Video Player on Modal Card click
     modalCards.forEach(card => {
       card.addEventListener('click', (e) => {
+        if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting], [data-edit-icon], [data-edit-img]')) {
+          return;
+        }
         const targetCard = e.target.closest('[data-youtube-id]');
         const youtubeId = targetCard ? targetCard.getAttribute('data-youtube-id') : card.getAttribute('data-youtube-id');
         if (youtubeId && window.openCinemaPlayer) {
@@ -1405,7 +1511,14 @@
       unlockBodyScroll();
     }
 
-    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (openBtn) {
+      openBtn.addEventListener('click', (e) => {
+        if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting], [data-edit-icon]')) {
+          return;
+        }
+        openModal();
+      });
+    }
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
     modal.addEventListener('click', (e) => {
@@ -1418,20 +1531,29 @@
       }
     });
 
-    // Accordion expand/collapse
-    const faqItems = modal.querySelectorAll('.faq-item');
-    faqItems.forEach(item => {
-      const questionBtn = item.querySelector('.faq-question');
-      if (questionBtn) {
-        questionBtn.addEventListener('click', () => {
-          const isOpen = item.classList.contains('open');
-          faqItems.forEach(other => other.classList.remove('open'));
-          if (!isOpen) {
-            item.classList.add('open');
-          }
-        });
-      }
-    });
+    // Accordion expand/collapse (delegated so dynamically added FAQs work seamlessly)
+    const accordion = modal.querySelector('.faq-accordion');
+    if (accordion && !accordion._faqDelegated) {
+      accordion.addEventListener('click', (e) => {
+        if (e.target.closest('.ve-item-del-btn, .ve-add-item-btn')) return;
+        const questionBtn = e.target.closest('.faq-question');
+        if (!questionBtn) return;
+        const item = questionBtn.closest('.faq-item');
+        if (!item) return;
+
+        if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting]')) {
+          if (!item.classList.contains('open')) item.classList.add('open');
+          return;
+        }
+
+        const isOpen = item.classList.contains('open');
+        accordion.querySelectorAll('.faq-item').forEach(other => other.classList.remove('open'));
+        if (!isOpen) {
+          item.classList.add('open');
+        }
+      });
+      accordion._faqDelegated = true;
+    }
   }
 
   // =========================================================================
@@ -1474,7 +1596,14 @@
       unlockBodyScroll();
     }
 
-    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (openBtn) {
+      openBtn.addEventListener('click', (e) => {
+        if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting], [data-edit-icon]')) {
+          return;
+        }
+        openModal();
+      });
+    }
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
     modal.addEventListener('click', (e) => {
@@ -1495,7 +1624,8 @@
 
       trackFill.style.height = `${progress}%`;
 
-      items.forEach((item, idx) => {
+      const currentItems = modal.querySelectorAll('.timeline-item');
+      currentItems.forEach((item, idx) => {
         const itemTop = item.offsetTop - scrollArea.offsetTop;
         if (scrollTop + scrollArea.clientHeight * 0.75 >= itemTop || idx === 0) {
           item.classList.add('active');
@@ -1504,6 +1634,8 @@
         }
       });
     }
+
+    window.updateTimelineProgress = updateTimelineProgress;
 
     if (scrollArea) {
       scrollArea.addEventListener('scroll', updateTimelineProgress, { passive: true });
@@ -1554,7 +1686,7 @@
           widgetBadge.className = 'pricing-widget-status-badge locked';
         }
         if (widgetTitle) widgetTitle.textContent = '🔒 PRICING';
-        if (widgetSubtext) widgetSubtext.textContent = 'Watch 1 video to unlock';
+        if (widgetSubtext) widgetSubtext.textContent = 'Watch 1 sample video to unlock';
         if (widgetCounter) widgetCounter.textContent = '0/1 Videos Watched';
       }
     }
@@ -1610,6 +1742,13 @@
     // Hero Pricing widget click handler
     if (pricingWidget) {
       pricingWidget.onclick = function(e) {
+        if (document.body.classList.contains('is-visual-edit-mode')) {
+          if (e.target.closest('[data-setting], [data-edit-icon]')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          openPricingModal();
+          return;
+        }
         e.preventDefault();
         e.stopPropagation();
         if (isUnlocked()) {
@@ -1659,21 +1798,20 @@
       }
     });
 
-    // Handle CTA buttons inside Pricing Modal
-    const ctaBtns = pricingModal ? pricingModal.querySelectorAll('.pricing-cta-btn') : [];
-    ctaBtns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
+    // Handle CTA buttons inside Pricing Modal (Delegated for dynamically added packages)
+    if (pricingModal && !pricingModal._ctaDelegated) {
+      pricingModal.addEventListener('click', (e) => {
+        const btn = e.target.closest('.pricing-cta-btn');
+        if (!btn) return;
         e.preventDefault();
         const requestedService = btn.getAttribute('data-service');
         closePricingModal();
 
-        // Scroll to contact section
         const contactSection = document.getElementById('contact');
         if (contactSection) {
           contactSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
-        // Pre-select service in form dropdown
         if (requestedService) {
           const serviceSelect = document.getElementById('contact-service');
           if (serviceSelect) {
@@ -1681,7 +1819,8 @@
           }
         }
       });
-    });
+      pricingModal._ctaDelegated = true;
+    }
 
     // Initial state check
     updatePricingWidgetUI();
@@ -1730,9 +1869,13 @@
   // =========================================================================
   function initGlobalModalDelegation() {
     document.addEventListener('click', (e) => {
+      const inVisualEdit = document.body.classList.contains('is-visual-edit-mode');
+      const clickedEditable = Boolean(e.target.closest('[data-setting], [data-edit-icon], #visual-edit-toolbar, #visual-icon-picker'));
+
       // 1. Video Project Card Click (Opens Lightbox Video Player)
       const card = e.target.closest('[data-youtube-id]');
       if (card && !e.target.closest('.carousel-arrow') && !e.target.closest('.pricing-cta-btn')) {
+        if (inVisualEdit && clickedEditable) return;
         e.preventDefault();
         const youtubeId = card.getAttribute('data-youtube-id');
         if (youtubeId && window.openCinemaPlayer) {
@@ -1743,6 +1886,7 @@
 
       // 2. View My Work / All Projects Modal
       if (e.target.closest('#hero-view-work-btn') || e.target.closest('#open-projects-modal-btn') || e.target.closest('.open-projects-modal-btn')) {
+        if (inVisualEdit && e.target.closest('[data-setting]')) return;
         e.preventDefault();
         const modal = document.getElementById('all-projects-modal');
         if (modal) {
@@ -1766,6 +1910,7 @@
 
       // 4. 4+ Years Experience Modal
       if (e.target.closest('#open-experience-modal-btn')) {
+        if (inVisualEdit && clickedEditable) return;
         e.preventDefault();
         const modal = document.getElementById('experience-modal');
         if (modal) {
@@ -1777,8 +1922,9 @@
 
       // 5. Pricing Widget Card
       if (e.target.closest('#hero-pricing-widget')) {
+        if (inVisualEdit && clickedEditable) return;
         e.preventDefault();
-        if (window.pricingLockRequired === false || localStorage.getItem('hasWatchedVideo') === 'true') {
+        if (inVisualEdit || window.pricingLockRequired === false || localStorage.getItem('hasWatchedVideo') === 'true') {
           const modal = document.getElementById('pricing-modal');
           if (modal) {
             modal.classList.add('active');
@@ -1827,6 +1973,1924 @@
   }
   window.closeAllModals = closeAllModals;
 
+  // =========================================================================
+  // HIDDEN VISUAL LIVE-EDIT MODE, DYNAMIC SECTION LISTS & VIDEOS EDITOR
+  // Trigger: Tap copyright 5x or press Ctrl+Shift+D
+  // =========================================================================
+  function initAdminDevMode() {
+    const modal = document.getElementById('admin-dev-modal');
+    const copyrightTrigger = document.getElementById('footer-copyright-trigger');
+    const loginView = document.getElementById('admin-login-view');
+    const dashboardView = document.getElementById('admin-dashboard-view');
+    const loginForm = document.getElementById('admin-login-form');
+    const passInput = document.getElementById('admin-password-input');
+    const loginError = document.getElementById('admin-login-error');
+    const loginHint = document.getElementById('admin-login-hint');
+    const modeBadge = document.getElementById('admin-mode-badge');
+    const saveAllBtn = document.getElementById('admin-save-all-btn');
+    const saveStatus = document.getElementById('admin-save-status');
+    const addVideoBtn = document.getElementById('admin-add-video-btn');
+    const cancelEditBtn = document.getElementById('admin-cancel-edit-btn');
+    const videoFormTitle = document.getElementById('admin-video-form-title');
+    const videosListEl = document.getElementById('admin-videos-list');
+    const videoCountEl = document.getElementById('admin-video-count');
+
+    const visualToolbar = document.getElementById('visual-edit-toolbar');
+    const visualStatusPill = document.getElementById('visual-edit-status-pill');
+    const veVideosBtn = document.getElementById('ve-open-videos-btn');
+    const veMediaBtn = document.getElementById('ve-open-media-btn');
+    const veToggleLockBtn = document.getElementById('ve-toggle-lock-btn');
+    const veLockStateEl = document.getElementById('ve-lock-state');
+    const veResetBtn = document.getElementById('ve-reset-saved-btn');
+    const veSaveBtn = document.getElementById('ve-save-publish-btn');
+    const veExitBtn = document.getElementById('ve-exit-btn');
+    const limitToastEl = document.getElementById('visual-limit-toast');
+
+    const iconPicker = document.getElementById('visual-icon-picker');
+    const vipGrid = document.getElementById('vip-grid');
+    const vipCloseBtn = document.getElementById('vip-close-btn');
+    const vipCustomInput = document.getElementById('vip-custom-input');
+    const vipApplyCustomBtn = document.getElementById('vip-apply-custom-btn');
+
+    const mediaModal = document.getElementById('visual-media-modal');
+    const closeMediaBtn = document.getElementById('close-visual-media-btn');
+    const vmApplyBtn = document.getElementById('vm-apply-btn');
+
+    if (!modal || !loginForm) return;
+    [modal, visualToolbar, iconPicker, mediaModal, limitToastEl].forEach(el => {
+      if (el && el.parentElement !== document.body) {
+        document.body.appendChild(el);
+      }
+    });
+
+    // Isolate mouse-wheel scroll inside Icon Picker, Logos & Links Modal, and Videos Manager so background page never scrolls
+    [iconPicker, mediaModal, modal].forEach(el => {
+      if (!el) return;
+      el.addEventListener('wheel', (e) => {
+        e.stopPropagation();
+      }, { passive: true });
+    });
+
+    const LOCKED_KEYS = new Set(['name', 'main_name', 'brand_name', 'copyright', 'img_hero_bg', 'img_hero_face']);
+    const LIMITS = {
+      categories: { min: 2, max: 8 }, // includes 'All Work'
+      services: { min: 2, max: 8 },
+      tools: { min: 2, max: 12 },
+      stats: { min: 2, max: 6 },
+      socials: { min: 1, max: 6 },
+      faqs: { min: 2, max: 12 },
+      timeline: { min: 2, max: 12 },
+      pricingPackages: { min: 1, max: 6 },
+      pricingRows: { min: 1, max: 6 },
+      contactServices: { min: 1, max: 10 }
+    };
+
+    const SOCIAL_PLATFORM_PRESETS = {
+      youtube: { label: 'YouTube', short: 'YT', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>' },
+      instagram: { label: 'Instagram', short: 'IG', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>' },
+      fiverr: { label: 'Fiverr', short: 'FI', defaultImg: 'images/fiverr-logo.png', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>' },
+      whatsapp: { label: 'WhatsApp', short: 'WA', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.461C6.302 21.843 1.843 17.384 1.843 11.63 1.843 6.883 5.419 2.973 10.12 2.058c.632-.123 1.282-.187 1.933-.187 5.753 0 10.212 4.459 10.212 10.213 0 2.274-.727 4.488-2.096 6.304l1.378 5.034-5.132-1.348c-1.748 1.159-3.805 1.771-5.91 1.771M12.053 0C5.397 0 0 5.397 0 12.053c0 2.126.556 4.197 1.61 6.024L0 24l6.107-1.603c1.767.963 3.766 1.47 5.946 1.47 6.656 0 12.053-5.397 12.053-12.053C24.106 5.397 18.709 0 12.053 0z"/></svg>' },
+      linkedin: { label: 'LinkedIn', short: 'IN', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>' },
+      twitter: { label: 'X / Twitter', short: 'X', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' },
+      behance: { label: 'Behance', short: 'Bē', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.228 15.01h-2.228v-2.01h2.261c1.878 0 2.003 2.01-.033 2.01zm6.758-2.677h3.018c-.117-1.715-2.73-1.977-3.018 0zm-6.804-3.333h-2.182v2h2.389c1.673 0 1.937-2-.207-2zm15.818-4v14c0 2.761-2.238 5-5 5h-14c-2.762 0-5-2.239-5-5v-14c0-2.761 2.238-5 5-5h14c2.762 0 5 2.239 5 5zm-12.14 6.698c1.196-.59 1.564-1.855 1.384-2.838-.366-1.999-2.248-2.36-4.017-2.36h-4.727v11h4.828c3.64 0 5.019-2.164 4.498-4.518-.232-1.053-1.04-1.691-1.966-1.284zm2.14 1.302h5.984c.134-3.194-1.77-5.134-4.294-5.134-2.46 0-4.432 1.883-4.432 4.651 0 2.78 1.918 4.483 4.477 4.483 2.018 0 3.443-.921 4.027-2.502h-2.192c-.257.649-.899.946-1.635.946-1.158 0-1.908-.776-1.935-2.444zm.514-5h4.5v1.3h-4.5v-1.3z"/></svg>' },
+      dribbble: { label: 'Dribbble', short: 'Dr', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.375 0 0 5.375 0 12s5.375 12 12 12 12-5.375 12-12S18.625 0 12 0zm7.934 5.535a10.228 10.228 0 0 1 2.288 6.322c-.34-.07-3.743-.762-7.172-.329-.073-.17-.145-.343-.22-.515-.214-.493-.446-.979-.69-1.456 3.746-1.529 5.45-3.727 5.794-4.022zM12 1.787c2.591 0 4.959.97 6.762 2.567-.28.395-1.812 2.4-5.415 3.757-1.676-3.068-3.53-5.586-3.835-5.993A10.285 10.285 0 0 1 12 1.787zm-4.464 1.07c.294.39 2.11 2.912 3.803 5.932-4.788 1.275-9.01 1.253-9.475 1.244a10.24 10.24 0 0 1 5.672-7.176zm-5.749 9.16v-.313c.455.01 5.414.075 10.517-1.448.215.42.42.845.613 1.274-.098.027-.197.056-.294.086-5.265 1.7-8.067 6.34-8.334 6.803A10.175 10.175 0 0 1 1.787 12.017zM12 22.213a10.17 10.17 0 0 1-6.517-2.345c.213-.436 2.382-4.639 8.216-6.544.032-.01.062-.02.092-.029a33.24 33.24 0 0 1 2.42 7.826A10.16 10.16 0 0 1 12 22.213zm5.92-1.883a34.89 34.89 0 0 0-2.244-7.456c3.19-.506 5.975.324 6.322.435a10.24 10.24 0 0 1-4.078 7.021z"/></svg>' },
+      github: { label: 'GitHub', short: 'GH', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>' },
+      telegram: { label: 'Telegram', short: 'TG', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>' },
+      discord: { label: 'Discord', short: 'DC', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>' },
+      tiktok: { label: 'TikTok', short: 'TT', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' },
+      upwork: { label: 'Upwork', short: 'UP', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.561 13.158c-1.102 0-2.135-.467-3.074-1.227l.228-1.076.008-.042c.207-1.143.849-3.06 2.839-3.06 1.492 0 2.703 1.212 2.703 2.703-.001 1.489-1.212 2.702-2.704 2.702zm0-8.14c-2.539 0-4.51 1.649-5.31 4.366-1.22-1.834-2.148-4.036-2.687-5.892H7.828v7.112a2.551 2.551 0 0 1-2.547 2.548 2.55 2.55 0 0 1-2.545-2.548V3.492H0v7.112c0 2.914 2.37 5.303 5.281 5.303 2.913 0 5.283-2.389 5.283-5.303v-1.19c.529 1.107 1.182 2.229 1.974 3.221l-1.673 7.873h2.797l1.213-5.71c1.063.679 2.285 1.109 3.686 1.109 3 0 5.439-2.452 5.439-5.45 0-3-2.439-5.439-5.439-5.439z"/></svg>' },
+      custom: { label: 'Website / Custom', short: 'WEB', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>' }
+    };
+
+    const SOFTWARE_LOGO_PRESETS = {
+      none: { label: 'Text Badge Only', svg: '' },
+      blender: { label: 'Blender 3D Logo', svg: '<svg viewBox="0 0 24 24" fill="none"><circle cx="13" cy="14" r="6" stroke="#ea7600" stroke-width="2.5"/><circle cx="13" cy="14" r="2.2" fill="#265787"/><path d="M7 11l6-4m-8 8l6-1" stroke="#ea7600" stroke-width="2.3" stroke-linecap="round"/></svg>' },
+      cinema4d: { label: 'Cinema 4D', svg: '<svg viewBox="0 0 24 24" fill="#3b82f6"><circle cx="12" cy="12" r="9"/><path d="M15.5 9.5a4.5 4.5 0 1 0 0 5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>' },
+      unreal: { label: 'Unreal Engine', svg: '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9" fill="#18181b" stroke="#fff" stroke-width="1.6"/><path d="M8.5 7.5v6.2a3.5 3.5 0 0 0 7 0V7.5" stroke="#fff" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>' },
+      capcut: { label: 'CapCut', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="3"/><path d="M8 9l8 6M16 9l-8 6" stroke-linecap="round"/></svg>' },
+      figma: { label: 'Figma', svg: '<svg viewBox="0 0 24 24"><circle cx="14.5" cy="12" r="2.5" fill="#1abcfe"/><path d="M9.5 4.5h5v5h-5a2.5 2.5 0 0 1 0-5z" fill="#f24e1e"/><path d="M14.5 4.5h2.5a2.5 2.5 0 0 1 0 5h-2.5v-5z" fill="#ff7262"/><path d="M9.5 9.5h5v5h-5a2.5 2.5 0 0 1 0-5z" fill="#a259ff"/><path d="M9.5 14.5h2.5v2.5a2.5 2.5 0 1 1-2.5-2.5z" fill="#0acf83"/></svg>' },
+      canva: { label: 'Canva', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#00c4cc"/><path d="M15.5 9.2a4.4 4.4 0 1 0 0 5.6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>' },
+      premiere: { label: 'Premiere Pro (Pr)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#9999ff" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#9999ff" font-size="10.5" font-weight="800" font-family="sans-serif">Pr</text></svg>' },
+      aftereffects: { label: 'After Effects (Ae)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#d699ff" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#d699ff" font-size="10.5" font-weight="800" font-family="sans-serif">Ae</text></svg>' },
+      davinci: { label: 'DaVinci Resolve', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" fill="#ef4444"/><circle cx="8.3" cy="14.5" r="3.4" fill="#22c55e"/><circle cx="15.7" cy="14.5" r="3.4" fill="#3b82f6"/></svg>' },
+      photoshop: { label: 'Photoshop (Ps)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#001e36" stroke="#31a8ff" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#31a8ff" font-size="10.5" font-weight="800" font-family="sans-serif">Ps</text></svg>' },
+      illustrator: { label: 'Illustrator (Ai)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#330000" stroke="#ff9a00" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#ff9a00" font-size="10.5" font-weight="800" font-family="sans-serif">Ai</text></svg>' },
+      maya: { label: 'Autodesk Maya', svg: '<svg viewBox="0 0 24 24"><path d="M4 18V6l8 6 8-6v12h-3.2V11.2L12 15l-4.8-3.8V18H4z" fill="#0696d7"/></svg>' },
+      houdini: { label: 'Houdini 3D', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ff4713"/><path d="M8 14c2-4 6-4 8 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>' },
+      runway: { label: 'Runway AI', svg: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#18181b" stroke="#22c55e" stroke-width="1.6"/><path d="M8 16l4-8 4 8" stroke="#22c55e" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' }
+    };
+
+    const CHAR_LIMITS = {
+      tool_badge: 6,
+      experience_years: 10,
+      time_year: 14,
+      stat_val: 14,
+      exp_badge_line1: 18,
+      exp_badge_line2: 18,
+      experience_years_label: 20,
+      hero_watch_btn: 24,
+      social_bar_label: 24,
+      footer_follow_heading: 24,
+      contact_email_lbl: 24,
+      contact_phone_lbl: 24,
+      contact_loc_lbl: 24,
+      contact_name_lbl: 30,
+      contact_service_lbl: 36,
+      contact_msg_lbl: 36,
+      contact_send_btn: 30,
+      contact_svc: 45,
+      contact_phone_val: 24,
+      pkg_row_price: 22,
+      category: 26,
+      tool_name: 28,
+      stat_lbl: 28,
+      availability: 28,
+      subscribers_label: 30,
+      hero_gig_tag: 30,
+      location: 35,
+      pkg_title: 36,
+      pkg_row_lbl: 36,
+      svc_title: 40,
+      time_title: 50,
+      experience_modal_title: 55,
+      location_worldwide: 55,
+      contact_email_val: 60,
+      hero_badge: 70,
+      pkg_row_sub: 70,
+      hero_role: 75,
+      hero_agency_line: 100,
+      hero_gig_title: 100,
+      about_heading: 100,
+      faq_q: 100,
+      pricing_subtitle: 110,
+      hero_tagline: 140,
+      footer_tagline: 140,
+      svc_desc: 180,
+      pkg_desc: 180,
+      contact_lead: 200,
+      hero_subtext: 220,
+      time_desc: 220,
+      faq_a: 320,
+      about_bio: 420
+    };
+
+    function getMaxCharsForElement(el) {
+      if (!el) return 120;
+      const dyn = el.getAttribute('data-dyn-type');
+      if (dyn && CHAR_LIMITS[dyn]) return CHAR_LIMITS[dyn];
+      const key = el.getAttribute('data-setting') || '';
+      if (CHAR_LIMITS[key]) return CHAR_LIMITS[key];
+      if (/_tag$/.test(key) || el.classList.contains('section-tag')) return 36;
+      if (/_(heading|title|btn)$/.test(key)) return 65;
+      if (/_lbl$/.test(key)) return 26;
+      return 120;
+    }
+
+    function placeCaretAtEnd(el) {
+      try {
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (_) {}
+    }
+
+    const CURATED_ICONS = [
+      '🎬', '🎥', '🎞️', '📽️', '✂️', '🎨',
+      '✨', '🤖', '⚡', '🔥', '🚀', '💎',
+      '💡', '🎯', '✍️', '📝', '🖥️', '💻',
+      '📱', '⚙️', '🧠', '🛠️', '📦', '🎭',
+      '📐', '📊', '🔴', '👁️', '⭐', '🏆',
+      '👤', '⏳', '⌛', '📍', '✉️', '📞',
+      '💬', '🌐', '🔗', '✅', '💼', '💰'
+    ];
+
+    let sessionPassword = '';
+    let draftProjects = [];
+    let editingVideoIdx = null;
+    let activeIconKey = null;
+    let toastTimer = null;
+    let lastSavedSnapshot = null;
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function showVisualToast(msg, isWarning) {
+      if (!limitToastEl) return;
+      limitToastEl.textContent = msg;
+      limitToastEl.classList.toggle('is-warning', Boolean(isWarning));
+      limitToastEl.classList.add('active');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        limitToastEl.classList.remove('active');
+      }, 3200);
+    }
+
+    function setVisualStatus(msg, isError) {
+      if (!visualStatusPill) return;
+      visualStatusPill.textContent = msg;
+      visualStatusPill.style.color = isError ? '#fecaca' : '#fed7aa';
+      visualStatusPill.style.borderColor = isError ? 'rgba(239, 68, 68, 0.5)' : 'rgba(255, 69, 0, 0.35)';
+    }
+
+    // ---------------------------------------------------------------------
+    // DYNAMIC DATA MODELS SEEDED FROM DOM (Categories, Tools, FAQs, Timeline, Pricing)
+    // ---------------------------------------------------------------------
+    function seedDefaultsFromDom() {
+      if (!window.portfolioCategories) {
+        const filterEls = document.querySelectorAll('#all-projects-modal .filter-tab');
+        window.portfolioCategories = Array.from(filterEls).map((btn, i) => ({
+          slug: btn.getAttribute('data-filter') || `cat-${i}`,
+          label: btn.textContent.trim(),
+          key: btn.getAttribute('data-setting') || `filter_cat_${i}`
+        }));
+      }
+
+      if (!window.portfolioServices) {
+        const svcEls = document.querySelectorAll('#services .service-card');
+        window.portfolioServices = Array.from(svcEls).map((card, i) => {
+          const ic = card.querySelector('.service-icon-box');
+          const imgEl = ic ? ic.querySelector('img') : null;
+          const nm = card.querySelector('.service-name');
+          const ds = card.querySelector('.service-desc');
+          return {
+            icon: imgEl ? '✨' : (ic ? ic.textContent.trim() : '🎬'),
+            logoUrl: imgEl ? imgEl.getAttribute('src') : '',
+            title: nm ? nm.textContent.trim() : `Service ${i + 1}`,
+            desc: ds ? ds.textContent.trim() : 'Service description...'
+          };
+        });
+      }
+
+      if (!window.portfolioStats) {
+        const statEls = document.querySelectorAll('#stats .stat-item');
+        window.portfolioStats = Array.from(statEls).map((card, i) => {
+          const ic = card.querySelector('.stat-icon');
+          const imgEl = ic ? ic.querySelector('img') : null;
+          const val = card.querySelector('.stat-val');
+          const lbl = card.querySelector('.stat-lbl');
+          return {
+            icon: imgEl ? '⭐' : (ic ? ic.textContent.trim() : '🏆'),
+            logoUrl: imgEl ? imgEl.getAttribute('src') : '',
+            value: val ? val.textContent.trim() : '100+',
+            label: lbl ? lbl.textContent.trim() : `Milestone ${i + 1}`
+          };
+        });
+      }
+
+      if (!window.portfolioSocialLinks) {
+        const heroAnchors = document.querySelectorAll('.social-bar .social-icons a.social-link');
+        window.portfolioSocialLinks = Array.from(heroAnchors).map(a => {
+          const linkKey = (a.getAttribute('data-edit-link') || '').replace(/^link_/, '');
+          const platform = SOCIAL_PLATFORM_PRESETS[linkKey] ? linkKey : 'custom';
+          const imgEl = a.querySelector('img');
+          const srcAttr = imgEl ? (imgEl.getAttribute('src') || '') : '';
+          const isDefaultFiverr = platform === 'fiverr' && srcAttr === 'images/fiverr-logo.png';
+          return {
+            platform,
+            url: a.getAttribute('href') || '',
+            customLogoUrl: isDefaultFiverr ? '' : srcAttr
+          };
+        });
+      }
+
+      if (!window.portfolioContactServices) {
+        const opts = document.querySelectorAll('#contact-service option:not([disabled])');
+        window.portfolioContactServices = Array.from(opts)
+          .map(o => o.textContent.trim())
+          .filter(Boolean);
+        if (window.portfolioContactServices.length === 0) {
+          window.portfolioContactServices = ['AI Video Production', 'Video Editing', 'Script Writing', 'Others'];
+        }
+      }
+
+      if (!window.portfolioTools) {
+        const toolEls = document.querySelectorAll('#skills .tech-card');
+        window.portfolioTools = Array.from(toolEls).map((card, i) => {
+          const badgeEl = card.querySelector('.tech-badge');
+          const titleEl = card.querySelector('.tech-title');
+          const imgEl = badgeEl ? badgeEl.querySelector('img') : null;
+          const cls = badgeEl ? badgeEl.className.replace('has-logo', '').trim() : 'tech-badge badge-custom';
+          return {
+            badge: imgEl ? '' : (badgeEl ? badgeEl.textContent.trim() : 'Tool'),
+            name: titleEl ? titleEl.textContent.trim() : `Software ${i + 1}`,
+            badgeClass: cls,
+            presetLogo: 'none',
+            logoUrl: imgEl ? imgEl.getAttribute('src') : ''
+          };
+        });
+      }
+
+      if (!window.portfolioFaqs) {
+        const faqEls = document.querySelectorAll('#faq-modal .faq-item');
+        window.portfolioFaqs = Array.from(faqEls).map(item => {
+          const q = item.querySelector('.faq-question span[data-setting]') || item.querySelector('.faq-question span');
+          const a = item.querySelector('.faq-answer p');
+          return {
+            q: q ? q.textContent.trim() : 'Question?',
+            a: a ? a.textContent.trim() : 'Answer details...'
+          };
+        });
+      }
+
+      if (!window.portfolioTimeline) {
+        const timeEls = document.querySelectorAll('#experience-modal .timeline-item');
+        window.portfolioTimeline = Array.from(timeEls).map(item => {
+          const y = item.querySelector('.timeline-year-tag');
+          const t = item.querySelector('.timeline-title');
+          const d = item.querySelector('p');
+          return {
+            year: y ? y.textContent.trim() : '2026',
+            title: t ? t.textContent.trim() : 'Milestone',
+            desc: d ? d.textContent.trim() : 'Milestone description...'
+          };
+        });
+      }
+
+      if (!window.portfolioPricingPackages) {
+        window.portfolioPricingPackages = [
+          {
+            icon: '🤖',
+            title: 'AI Video Ads',
+            desc: 'Original Script + AI Characters + ElevenLabs Voiceover + Sound & Edit',
+            service: 'AI Video Production',
+            rows: [
+              { label: 'With Watermark (Last 3s)', price: '₹250', sub: 'Up to 60s • 3-second end tag' },
+              { label: 'Without Watermark', price: '₹300', sub: 'Up to 60s • 100% Clean / Commercial' }
+            ]
+          },
+          {
+            icon: '🎨',
+            title: 'Motion Graphics',
+            desc: '3D Typography + Kinetic VFX + Sound Design + Custom Script',
+            service: 'Video Editing',
+            rows: [
+              { label: 'Up to 30s:', price: '₹1,000', sub: '' },
+              { label: 'Up to 60s:', price: '₹2,000', sub: '' },
+              { label: 'Up to 90s:', price: '₹3,000', sub: '' }
+            ]
+          },
+          {
+            icon: '✂️',
+            title: 'Footage Editing',
+            desc: 'Pacing, Retention Hooks & Kinetic Subtitles for your raw footage',
+            service: 'Video Editing',
+            rows: [
+              { label: 'Standard Rate', price: '₹500 / minute', sub: 'High retention style' }
+            ]
+          }
+        ];
+      }
+    }
+
+    function syncEditableDomFlags() {
+      const active = document.body.classList.contains('is-visual-edit-mode');
+      document.querySelectorAll('[data-setting]').forEach(el => {
+        if (el.closest('#admin-dev-modal') || el.closest('#visual-media-modal')) return;
+        const k = el.getAttribute('data-setting');
+        if (!k || LOCKED_KEYS.has(k)) return;
+        if (active) {
+          el.setAttribute('contenteditable', 'true');
+          el.setAttribute('spellcheck', 'false');
+        } else {
+          el.removeAttribute('contenteditable');
+          el.removeAttribute('spellcheck');
+        }
+      });
+    }
+
+    function syncDynamicJsonIntoSettings() {
+      window.portfolioSettings.custom_categories_json = JSON.stringify(window.portfolioCategories || []);
+      window.portfolioSettings.custom_services_json = JSON.stringify(window.portfolioServices || []);
+      window.portfolioSettings.custom_tools_json = JSON.stringify(window.portfolioTools || []);
+      window.portfolioSettings.custom_stats_json = JSON.stringify(window.portfolioStats || []);
+      window.portfolioSettings.custom_socials_json = JSON.stringify(window.portfolioSocialLinks || []);
+      window.portfolioSettings.custom_contact_services_json = JSON.stringify(window.portfolioContactServices || []);
+      window.portfolioSettings.custom_faq_json = JSON.stringify(window.portfolioFaqs || []);
+      window.portfolioSettings.custom_timeline_json = JSON.stringify(window.portfolioTimeline || []);
+      window.portfolioSettings.custom_pricing_json = JSON.stringify(window.portfolioPricingPackages || []);
+    }
+
+    function renderContactServicesSelectAndEditor() {
+      const sel = document.getElementById('contact-service');
+      const listEl = document.getElementById('ve-cs-list');
+      const items = window.portfolioContactServices || [];
+
+      if (sel) {
+        const prevVal = sel.value;
+        sel.innerHTML = `<option value="" disabled ${prevVal ? '' : 'selected'}>Select a service</option>` +
+          items.map(lbl => `<option value="${escapeHtml(lbl)}">${escapeHtml(lbl)}</option>`).join('');
+        if (prevVal && items.includes(prevVal)) sel.value = prevVal;
+      }
+
+      if (listEl) {
+        listEl.innerHTML = items.map((lbl, idx) => `
+          <div class="ve-cs-row">
+            <span data-setting="dyn_cs_${idx}" data-dyn-type="contact_svc" data-dyn-idx="${idx}">${escapeHtml(lbl)}</span>
+            <button type="button" class="ve-row-del-btn ve-edit-only" data-del-cs-idx="${idx}" title="Remove option">×</button>
+          </div>
+        `).join('');
+      }
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderServicesGrid() {
+      const grid = document.querySelector('#services .services-grid-4');
+      if (!grid || !Array.isArray(window.portfolioServices)) return;
+
+      grid.innerHTML = window.portfolioServices.map((svc, idx) => {
+        const hasLogo = Boolean(svc.logoUrl && svc.logoUrl.trim());
+        const iconEl = hasLogo
+          ? `<div class="service-icon-box"><img src="${escapeHtml(svc.logoUrl)}" alt="${escapeHtml(svc.title)}" class="service-icon-img"></div>`
+          : `<div class="service-icon-box" data-edit-icon="dyn_svc_icon_${idx}" data-svc-icon-idx="${idx}">${escapeHtml(svc.icon || '🎬')}</div>`;
+        return `
+          <div class="service-card" data-svc-idx="${idx}">
+            <button type="button" class="ve-item-del-btn ve-edit-only" data-del-svc-idx="${idx}" title="Remove service">×</button>
+            ${iconEl}
+            <h3 class="service-name" data-setting="dyn_svc_title_${idx}" data-dyn-type="svc_title" data-dyn-idx="${idx}">${escapeHtml(svc.title)}</h3>
+            <p class="service-desc" data-setting="dyn_svc_desc_${idx}" data-dyn-type="svc_desc" data-dyn-idx="${idx}">${escapeHtml(svc.desc)}</p>
+          </div>
+        `;
+      }).join('') + `
+        <button type="button" id="ve-add-svc-btn" class="service-card ve-add-item-btn ve-edit-only" style="min-height: 180px; flex-direction: column;">
+          <span style="font-size: 26px;">+</span>
+          <span>Add Service</span>
+        </button>
+      `;
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderStatsBar() {
+      const bar = document.querySelector('#stats .stats-bar');
+      if (!bar || !Array.isArray(window.portfolioStats)) return;
+
+      bar.innerHTML = window.portfolioStats.map((st, idx) => {
+        const hasLogo = Boolean(st.logoUrl && st.logoUrl.trim());
+        const iconEl = hasLogo
+          ? `<div class="stat-icon"><img src="${escapeHtml(st.logoUrl)}" alt="${escapeHtml(st.label)}" class="stat-icon-img"></div>`
+          : `<div class="stat-icon" data-edit-icon="dyn_stat_icon_${idx}" data-stat-icon-idx="${idx}">${escapeHtml(st.icon || '🏆')}</div>`;
+        return `
+          <div class="stat-item" data-stat-idx="${idx}">
+            <button type="button" class="ve-item-del-btn ve-edit-only" data-del-stat-idx="${idx}" title="Remove achievement">×</button>
+            ${iconEl}
+            <div class="stat-val" data-setting="dyn_stat_val_${idx}" data-dyn-type="stat_val" data-dyn-idx="${idx}">${escapeHtml(st.value)}</div>
+            <div class="stat-lbl" data-setting="dyn_stat_lbl_${idx}" data-dyn-type="stat_lbl" data-dyn-idx="${idx}">${escapeHtml(st.label)}</div>
+          </div>
+        `;
+      }).join('') + `
+        <button type="button" id="ve-add-stat-btn" class="stat-item ve-add-item-btn ve-edit-only" style="min-height: 140px; flex-direction: column;">
+          <span style="font-size: 24px;">+</span>
+          <span>Add Achievement</span>
+        </button>
+      `;
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderSocialBars() {
+      if (!Array.isArray(window.portfolioSocialLinks)) return;
+      const heroIcons = document.querySelector('.social-bar .social-icons');
+      const footerIcons = document.querySelector('.footer-col .social-icons');
+
+      const visibleLinks = window.portfolioSocialLinks.filter(s => s && (s.url || '').trim() && !/^(none|hide|off)$/i.test(s.url.trim()));
+
+      const buildAnchor = (item, isFooter) => {
+        const preset = SOCIAL_PLATFORM_PRESETS[item.platform] || SOCIAL_PLATFORM_PRESETS.custom;
+        const customUrl = (item.customLogoUrl || '').trim();
+        let inner = '';
+        if (customUrl) {
+          inner = `<img src="${escapeHtml(customUrl)}" alt="${escapeHtml(preset.label)}" class="social-custom-img" loading="lazy" decoding="async">`;
+        } else if (preset.defaultImg) {
+          inner = `<img src="${escapeHtml(preset.defaultImg)}" alt="${escapeHtml(preset.label)}" class="${isFooter ? 'footer-fiverr-img' : 'fiverr-icon-img'}" loading="lazy" decoding="async">`;
+        } else if (isFooter) {
+          inner = escapeHtml(preset.short || 'WEB');
+        } else {
+          inner = preset.svg || escapeHtml(preset.short);
+        }
+        return `<a href="${escapeHtml(item.url.trim())}" data-edit-link="link_${escapeHtml(item.platform)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(preset.label)}" class="social-link">${inner}</a>`;
+      };
+
+      if (heroIcons) heroIcons.innerHTML = visibleLinks.map(item => buildAnchor(item, false)).join('');
+      if (footerIcons) footerIcons.innerHTML = visibleLinks.map(item => buildAnchor(item, true)).join('');
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderFilterTabsAndVideoCheckboxes() {
+      const filtersEl = document.querySelector('#all-projects-modal .modal-filters');
+      const activeFilterBtn = filtersEl ? filtersEl.querySelector('.filter-tab.active') : null;
+      const activeSlug = activeFilterBtn ? activeFilterBtn.getAttribute('data-filter') : 'all';
+
+      if (filtersEl && Array.isArray(window.portfolioCategories)) {
+        const tabsHtml = window.portfolioCategories.map((cat, idx) => {
+          const isActive = cat.slug === activeSlug || (!activeSlug && idx === 0);
+          const delBtn = cat.slug === 'all'
+            ? ''
+            : `<button type="button" class="ve-chip-del-btn ve-edit-only" data-del-cat-idx="${idx}" title="Remove category">×</button>`;
+          return `<button type="button" class="filter-tab${isActive ? ' active' : ''}" data-filter="${escapeHtml(cat.slug)}"><span data-setting="dyn_cat_${idx}" data-dyn-type="category" data-dyn-idx="${idx}">${escapeHtml(cat.label)}</span>${delBtn}</button>`;
+        }).join('');
+        filtersEl.innerHTML = tabsHtml + `<button type="button" id="ve-add-category-btn" class="ve-add-item-btn ve-edit-only">+ Add Category</button>`;
+      }
+
+      renderVideoCategoryCheckboxes();
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderVideoCategoryCheckboxes(selectedSlugsStr) {
+      const group = document.getElementById('admin-new-categories');
+      if (!group) return;
+      const slugSet = new Set(String(selectedSlugsStr || '').toLowerCase().split(/\s+/).filter(Boolean));
+      const cats = (window.portfolioCategories || []).filter(c => c.slug !== 'all');
+      const defaultSelected = selectedSlugsStr === undefined;
+
+      const catCheckboxes = cats.map(c => {
+        const checked = defaultSelected
+          ? (c.slug === 'ai-video' || c.slug === 'editing')
+          : slugSet.has(c.slug);
+        return `<label><input type="checkbox" value="${escapeHtml(c.label)}" ${checked ? 'checked' : ''}> ${escapeHtml(c.label)}</label>`;
+      }).join('');
+
+      group.innerHTML = catCheckboxes + `<label><input type="checkbox" value="All"> All</label>`;
+    }
+
+    function renderTechGrid() {
+      const grid = document.querySelector('#skills .tech-grid');
+      if (!grid || !Array.isArray(window.portfolioTools)) return;
+
+      grid.innerHTML = window.portfolioTools.map((tool, idx) => {
+        const customUrl = (tool.logoUrl || '').trim();
+        const presetKey = tool.presetLogo || 'none';
+        const presetObj = SOFTWARE_LOGO_PRESETS[presetKey];
+        const hasLogo = Boolean(customUrl || (presetObj && presetObj.svg));
+        const badgeCls = `${tool.badgeClass || 'tech-badge badge-custom'}${hasLogo ? ' has-logo' : ''}`;
+        let badgeInner = '';
+        if (customUrl) {
+          badgeInner = `<img src="${escapeHtml(customUrl)}" alt="${escapeHtml(tool.name)}" class="tech-badge-img">`;
+        } else if (presetObj && presetObj.svg) {
+          badgeInner = presetObj.svg;
+        } else {
+          badgeInner = `<span data-setting="dyn_tool_badge_${idx}" data-dyn-type="tool_badge" data-dyn-idx="${idx}">${escapeHtml(tool.badge || 'Tool')}</span>`;
+        }
+        return `
+          <div class="tech-card" data-tool-idx="${idx}">
+            <button type="button" class="ve-item-del-btn ve-edit-only" data-del-tool-idx="${idx}" title="Remove software">×</button>
+            <div class="${escapeHtml(badgeCls)}" title="Click in Edit Mode to set logo in Logos & Links">${badgeInner}</div>
+            <span class="tech-title" data-setting="dyn_tool_name_${idx}" data-dyn-type="tool_name" data-dyn-idx="${idx}">${escapeHtml(tool.name)}</span>
+          </div>
+        `;
+      }).join('') + `
+        <button type="button" id="ve-add-tool-btn" class="tech-card ve-add-item-btn ve-edit-only" style="min-height: 112px; flex-direction: column;">
+          <span style="font-size: 20px;">+</span>
+          <span>Add Software</span>
+        </button>
+      `;
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderFaqAccordion() {
+      const acc = document.querySelector('#faq-modal .faq-accordion');
+      if (!acc || !Array.isArray(window.portfolioFaqs)) return;
+
+      const openIndexes = new Set();
+      acc.querySelectorAll('.faq-item').forEach((el, i) => {
+        if (el.classList.contains('open')) openIndexes.add(i);
+      });
+
+      acc.innerHTML = window.portfolioFaqs.map((item, idx) => `
+        <div class="faq-item${openIndexes.has(idx) ? ' open' : ''}">
+          <button type="button" class="ve-item-del-btn ve-edit-only" data-del-faq-idx="${idx}" title="Remove FAQ" style="top: 14px; right: 44px;">×</button>
+          <button type="button" class="faq-question">
+            <span data-setting="dyn_faq_q_${idx}" data-dyn-type="faq_q" data-dyn-idx="${idx}">${escapeHtml(item.q)}</span>
+            <span class="faq-icon">+</span>
+          </button>
+          <div class="faq-answer">
+            <p data-setting="dyn_faq_a_${idx}" data-dyn-type="faq_a" data-dyn-idx="${idx}">${escapeHtml(item.a)}</p>
+          </div>
+        </div>
+      `).join('') + `
+        <button type="button" id="ve-add-faq-btn" class="ve-add-item-btn ve-edit-only" style="width: 100%; margin-top: 12px; padding: 12px;">+ Add FAQ Question</button>
+      `;
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    function renderTimelineItems() {
+      const list = document.querySelector('#experience-modal .timeline-items');
+      if (!list || !Array.isArray(window.portfolioTimeline)) return;
+
+      list.innerHTML = window.portfolioTimeline.map((item, idx) => `
+        <div class="timeline-item" data-year="${escapeHtml(item.year)}">
+          <div class="timeline-node">
+            <span class="node-dot"></span>
+          </div>
+          <div class="timeline-content glass-panel">
+            <button type="button" class="ve-item-del-btn ve-edit-only" data-del-time-idx="${idx}" title="Remove milestone">×</button>
+            <span class="timeline-year-tag" data-setting="dyn_time_y_${idx}" data-dyn-type="time_year" data-dyn-idx="${idx}">${escapeHtml(item.year)}</span>
+            <h4 class="timeline-title" data-setting="dyn_time_t_${idx}" data-dyn-type="time_title" data-dyn-idx="${idx}">${escapeHtml(item.title)}</h4>
+            <p data-setting="dyn_time_d_${idx}" data-dyn-type="time_desc" data-dyn-idx="${idx}">${escapeHtml(item.desc)}</p>
+          </div>
+        </div>
+      `).join('') + `
+        <div style="padding-left: 56px; margin-top: 14px;">
+          <button type="button" id="ve-add-time-btn" class="ve-add-item-btn ve-edit-only" style="width: 100%; padding: 12px;">+ Add Career Milestone</button>
+        </div>
+      `;
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+      if (typeof window.updateTimelineProgress === 'function') {
+        setTimeout(window.updateTimelineProgress, 60);
+      }
+    }
+
+    function renderPricingGrid() {
+      const grid = document.querySelector('#pricing-modal .pricing-cards-grid');
+      if (!grid || !Array.isArray(window.portfolioPricingPackages)) return;
+
+      grid.innerHTML = window.portfolioPricingPackages.map((pkg, pIdx) => {
+        const rowsHtml = (pkg.rows || []).map((row, rIdx) => `
+          <div style="display: flex; flex-direction: column; gap: 3px;${rIdx > 0 ? ' border-top: 1px dashed rgba(255, 255, 255, 0.08); padding-top: 10px;' : ''}">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
+              <span data-setting="dyn_pkg_${pIdx}_r_${rIdx}_lbl" data-dyn-type="pkg_row_lbl" data-pkg-idx="${pIdx}" data-row-idx="${rIdx}" style="font-weight: 600; color: #fff;">${escapeHtml(row.label)}</span>
+              <span style="display: inline-flex; align-items: center;">
+                <span data-setting="dyn_pkg_${pIdx}_r_${rIdx}_price" data-dyn-type="pkg_row_price" data-pkg-idx="${pIdx}" data-row-idx="${rIdx}" style="font-weight: 800; font-size: 16px; color: var(--orange-primary);">${escapeHtml(row.price)}</span>
+                <button type="button" class="ve-row-del-btn ve-edit-only" data-del-pkg-row="${pIdx}:${rIdx}" title="Remove rate row">×</button>
+              </span>
+            </div>
+            <span data-setting="dyn_pkg_${pIdx}_r_${rIdx}_sub" data-dyn-type="pkg_row_sub" data-pkg-idx="${pIdx}" data-row-idx="${rIdx}" style="font-size: 12px; color: var(--text-muted);">${escapeHtml(row.sub || 'Details...')}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="pricing-card" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; justify-content: space-between;">
+            <button type="button" class="ve-item-del-btn ve-edit-only" data-del-pkg-idx="${pIdx}" title="Remove package">×</button>
+            <div>
+              <div data-edit-icon="dyn_pkg_icon_${pIdx}" data-pkg-icon-idx="${pIdx}" style="font-size: 32px; margin-bottom: 8px; display: inline-block;">${escapeHtml(pkg.icon || '✨')}</div>
+              <h3 data-setting="dyn_pkg_${pIdx}_title" data-dyn-type="pkg_title" data-pkg-idx="${pIdx}" style="font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 6px;">${escapeHtml(pkg.title)}</h3>
+              <p data-setting="dyn_pkg_${pIdx}_desc" data-dyn-type="pkg_desc" data-pkg-idx="${pIdx}" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5;">${escapeHtml(pkg.desc)}</p>
+              <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; font-size: 14px;">
+                ${rowsHtml}
+                <button type="button" class="ve-add-item-btn ve-add-row-btn ve-edit-only" data-add-pkg-row="${pIdx}">+ Add Rate Row</button>
+              </div>
+            </div>
+            <button type="button" class="btn-primary pricing-cta-btn" data-service="${escapeHtml(pkg.service || 'Video Editing')}" style="margin-top: 24px; width: 100%; justify-content: center;">
+              Custom Offer &amp; More Info →
+            </button>
+          </div>
+        `;
+      }).join('') + `
+        <button type="button" id="ve-add-pkg-btn" class="ve-add-item-btn ve-edit-only" style="min-height: 220px; flex-direction: column; border-radius: 20px;">
+          <span style="font-size: 26px;">+</span>
+          <span>Add Pricing Package</span>
+        </button>
+      `;
+
+      syncEditableDomFlags();
+      syncDynamicJsonIntoSettings();
+    }
+
+    window.hydrateDynamicSectionsFromSettings = function(settings) {
+      seedDefaultsFromDom();
+      const tryParse = (jsonStr) => {
+        if (!jsonStr || typeof jsonStr !== 'string') return null;
+        try { return JSON.parse(jsonStr); } catch { return null; }
+      };
+
+      const parsedCats = tryParse(settings.custom_categories_json);
+      if (Array.isArray(parsedCats) && parsedCats.length >= LIMITS.categories.min) {
+        window.portfolioCategories = parsedCats;
+      }
+
+      const parsedSvcs = tryParse(settings.custom_services_json);
+      if (Array.isArray(parsedSvcs) && parsedSvcs.length >= LIMITS.services.min) {
+        window.portfolioServices = parsedSvcs;
+      }
+
+      const parsedTools = tryParse(settings.custom_tools_json);
+      if (Array.isArray(parsedTools) && parsedTools.length >= LIMITS.tools.min) {
+        window.portfolioTools = parsedTools;
+      }
+
+      const parsedStats = tryParse(settings.custom_stats_json);
+      if (Array.isArray(parsedStats) && parsedStats.length >= LIMITS.stats.min) {
+        window.portfolioStats = parsedStats;
+      } else if (Array.isArray(window.portfolioStats)) {
+        if (settings.subscribers && window.portfolioStats[0]) window.portfolioStats[0].value = settings.subscribers;
+        if (settings.total_views && window.portfolioStats[1]) window.portfolioStats[1].value = settings.total_views;
+        if (settings.experience_years && window.portfolioStats[2]) window.portfolioStats[2].value = settings.experience_years;
+        if (settings.client_satisfaction && window.portfolioStats[3]) window.portfolioStats[3].value = settings.client_satisfaction;
+      }
+
+      const parsedSocials = tryParse(settings.custom_socials_json);
+      if (Array.isArray(parsedSocials) && parsedSocials.length >= LIMITS.socials.min) {
+        window.portfolioSocialLinks = parsedSocials;
+      } else if (Array.isArray(window.portfolioSocialLinks)) {
+        window.portfolioSocialLinks.forEach(s => {
+          const legacyKey = `link_${s.platform}`;
+          if (settings[legacyKey] !== undefined) s.url = /^(none|hide|off)$/i.test(settings[legacyKey]) ? '' : settings[legacyKey];
+        });
+      }
+
+      const parsedContactSvcs = tryParse(settings.custom_contact_services_json);
+      if (Array.isArray(parsedContactSvcs) && parsedContactSvcs.length >= LIMITS.contactServices.min) {
+        window.portfolioContactServices = parsedContactSvcs;
+      }
+
+      const parsedFaqs = tryParse(settings.custom_faq_json);
+      if (Array.isArray(parsedFaqs) && parsedFaqs.length >= LIMITS.faqs.min) {
+        window.portfolioFaqs = parsedFaqs;
+      }
+
+      const parsedTimeline = tryParse(settings.custom_timeline_json);
+      if (Array.isArray(parsedTimeline) && parsedTimeline.length >= LIMITS.timeline.min) {
+        window.portfolioTimeline = parsedTimeline;
+      }
+
+      const parsedPricing = tryParse(settings.custom_pricing_json);
+      if (Array.isArray(parsedPricing) && parsedPricing.length >= LIMITS.pricingPackages.min) {
+        window.portfolioPricingPackages = parsedPricing;
+      } else if (window.portfolioPricingPackages && window.portfolioPricingPackages.length >= 3) {
+        const p = window.portfolioPricingPackages;
+        if (settings.ai_pkg_title) p[0].title = settings.ai_pkg_title;
+        if (settings.ai_pkg_desc) p[0].desc = settings.ai_pkg_desc;
+        if (settings.ai_opt1_label) p[0].rows[0].label = settings.ai_opt1_label;
+        if (settings.ai_opt1_price) p[0].rows[0].price = settings.ai_opt1_price;
+        if (settings.ai_opt1_sub) p[0].rows[0].sub = settings.ai_opt1_sub;
+        if (settings.ai_opt2_label) p[0].rows[1].label = settings.ai_opt2_label;
+        if (settings.ai_opt2_price) p[0].rows[1].price = settings.ai_opt2_price;
+        if (settings.ai_opt2_sub) p[0].rows[1].sub = settings.ai_opt2_sub;
+        if (settings.motion_pkg_title) p[1].title = settings.motion_pkg_title;
+        if (settings.motion_pkg_desc) p[1].desc = settings.motion_pkg_desc;
+        if (settings.motion_30s_price) p[1].rows[0].price = settings.motion_30s_price;
+        if (settings.motion_60s_price) p[1].rows[1].price = settings.motion_60s_price;
+        if (settings.motion_90s_price) p[1].rows[2].price = settings.motion_90s_price;
+        if (settings.footage_pkg_title) p[2].title = settings.footage_pkg_title;
+        if (settings.footage_pkg_desc) p[2].desc = settings.footage_pkg_desc;
+        if (settings.footage_rate_price || settings.footage_rate_unit) {
+          p[2].rows[0].price = `${settings.footage_rate_price || '₹500'} ${settings.footage_rate_unit || '/ minute'}`.trim();
+        }
+        if (settings.footage_rate_sub) p[2].rows[0].sub = settings.footage_rate_sub;
+      }
+
+      renderFilterTabsAndVideoCheckboxes();
+      renderServicesGrid();
+      renderTechGrid();
+      renderStatsBar();
+      renderSocialBars();
+      renderContactServicesSelectAndEditor();
+      renderFaqAccordion();
+      renderTimelineItems();
+      renderPricingGrid();
+    };
+
+    function hasLiveBackend() {
+      return Boolean(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl && PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim());
+    }
+
+    function updateModeUI() {
+      const live = hasLiveBackend();
+      if (modeBadge) {
+        modeBadge.textContent = live ? 'Live Sheet Sync Active' : 'Prototype Preview Mode';
+        modeBadge.classList.toggle('is-live', live);
+      }
+      if (loginHint) {
+        loginHint.innerHTML = live
+          ? 'Connected to your secure Google Apps Script backend. Enter your Admin password to unlock Visual Live-Edit Mode.'
+          : 'Prototype Preview Mode active. Enter <code>demo1234</code> to launch Visual Live-Edit Mode right on the website.';
+      }
+    }
+
+    function collectAllVisualSettings() {
+      syncDynamicJsonIntoSettings();
+      const snap = Object.assign({}, window.portfolioSettings || {});
+
+      document.querySelectorAll('[data-setting]').forEach(el => {
+        if (el.closest('#admin-dev-modal') || el.closest('#visual-media-modal')) return;
+        const k = el.getAttribute('data-setting');
+        if (!k || k.startsWith('dyn_') || LOCKED_KEYS.has(k)) return;
+        snap[k] = el.textContent.replace(/\s+/g, ' ').trim();
+      });
+
+      document.querySelectorAll('[data-edit-icon]').forEach(el => {
+        const k = el.getAttribute('data-edit-icon');
+        if (!k || k.startsWith('dyn_') || LOCKED_KEYS.has(k)) return;
+        snap[k] = el.textContent.trim();
+      });
+
+      document.querySelectorAll('[data-edit-img]').forEach(img => {
+        const k = img.getAttribute('data-edit-img');
+        if (!k || LOCKED_KEYS.has(k)) return;
+        const srcAttr = img.getAttribute('src');
+        if (srcAttr) snap[k] = srcAttr.trim();
+      });
+
+      document.querySelectorAll('[data-edit-link]').forEach(a => {
+        const k = a.getAttribute('data-edit-link');
+        if (!k || LOCKED_KEYS.has(k)) return;
+        if (a.style.display === 'none') {
+          snap[k] = 'none';
+        } else {
+          const hrefAttr = a.getAttribute('href');
+          if (hrefAttr) snap[k] = hrefAttr.trim();
+        }
+      });
+
+      snap.pricing_locked = window.pricingLockRequired === false ? 'No' : 'Yes';
+      return snap;
+    }
+
+    function captureSavedSnapshot() {
+      seedDefaultsFromDom();
+      lastSavedSnapshot = {
+        projects: deepClone(window.projectsData || defaultProjectsData),
+        settings: collectAllVisualSettings(),
+        categories: deepClone(window.portfolioCategories),
+        services: deepClone(window.portfolioServices),
+        tools: deepClone(window.portfolioTools),
+        stats: deepClone(window.portfolioStats),
+        socialLinks: deepClone(window.portfolioSocialLinks),
+        contactServices: deepClone(window.portfolioContactServices),
+        faqs: deepClone(window.portfolioFaqs),
+        timeline: deepClone(window.portfolioTimeline),
+        pricingPackages: deepClone(window.portfolioPricingPackages)
+      };
+    }
+
+    function restoreLastSavedLayout() {
+      if (!lastSavedSnapshot) {
+        showVisualToast('No saved snapshot available yet.', true);
+        return;
+      }
+      window.portfolioCategories = deepClone(lastSavedSnapshot.categories);
+      window.portfolioServices = deepClone(lastSavedSnapshot.services);
+      window.portfolioTools = deepClone(lastSavedSnapshot.tools);
+      window.portfolioStats = deepClone(lastSavedSnapshot.stats);
+      window.portfolioSocialLinks = deepClone(lastSavedSnapshot.socialLinks);
+      window.portfolioContactServices = deepClone(lastSavedSnapshot.contactServices);
+      window.portfolioFaqs = deepClone(lastSavedSnapshot.faqs);
+      window.portfolioTimeline = deepClone(lastSavedSnapshot.timeline);
+      window.portfolioPricingPackages = deepClone(lastSavedSnapshot.pricingPackages);
+      window.projectsData = deepClone(lastSavedSnapshot.projects);
+
+      renderAllProjects(window.projectsData);
+      applyPortfolioSettings(deepClone(lastSavedSnapshot.settings));
+      syncEditableDomFlags();
+      setVisualStatus('Restored to last saved layout ✅');
+      showVisualToast('Reset complete — restored last saved layout ✅');
+    }
+
+    function hideIconPicker() {
+      if (iconPicker) iconPicker.classList.remove('active');
+      activeIconKey = null;
+      unlockBodyScroll();
+    }
+
+    function showIconPicker(targetEl, iconKey) {
+      if (!iconPicker || !vipGrid) return;
+      activeIconKey = iconKey;
+      if (lenisInstance) lenisInstance.stop();
+
+      if (!vipGrid.dataset.rendered) {
+        vipGrid.innerHTML = CURATED_ICONS.map(ic =>
+          `<button type="button" class="vip-icon-opt" data-picked-icon="${escapeHtml(ic)}">${escapeHtml(ic)}</button>`
+        ).join('');
+        vipGrid.dataset.rendered = '1';
+      }
+
+      if (vipCustomInput) vipCustomInput.value = targetEl.textContent.trim();
+
+      const rect = targetEl.getBoundingClientRect();
+      const pickerWidth = 310;
+      const pickerHeight = 300;
+      const left = Math.min(Math.max(12, rect.left), window.innerWidth - pickerWidth - 12);
+      const top = rect.bottom + 8 + pickerHeight > window.innerHeight
+        ? Math.max(64, rect.top - pickerHeight - 8)
+        : rect.bottom + 8;
+
+      iconPicker.style.left = `${left}px`;
+      iconPicker.style.top = `${top}px`;
+      iconPicker.classList.add('active');
+    }
+
+    function applyPickedIcon(iconChar) {
+      if (!activeIconKey || !iconChar) return;
+      const cleanIcon = iconChar.trim();
+      if (!cleanIcon) return;
+
+      document.querySelectorAll(`[data-edit-icon="${activeIconKey}"]`).forEach(el => {
+        el.textContent = cleanIcon;
+        const pkgIdx = el.getAttribute('data-pkg-icon-idx');
+        if (pkgIdx !== null && window.portfolioPricingPackages && window.portfolioPricingPackages[Number(pkgIdx)]) {
+          window.portfolioPricingPackages[Number(pkgIdx)].icon = cleanIcon;
+        }
+        const svcIdx = el.getAttribute('data-svc-icon-idx');
+        if (svcIdx !== null && window.portfolioServices && window.portfolioServices[Number(svcIdx)]) {
+          window.portfolioServices[Number(svcIdx)].icon = cleanIcon;
+        }
+        const statIdx = el.getAttribute('data-stat-icon-idx');
+        if (statIdx !== null && window.portfolioStats && window.portfolioStats[Number(statIdx)]) {
+          window.portfolioStats[Number(statIdx)].icon = cleanIcon;
+        }
+      });
+      if (!activeIconKey.startsWith('dyn_')) {
+        window.portfolioSettings[activeIconKey] = cleanIcon;
+      }
+      syncDynamicJsonIntoSettings();
+      setVisualStatus(`Updated icon -> ${cleanIcon} (remember to Save & Publish)`);
+      hideIconPicker();
+    }
+
+    function renderMediaModalSocialRows() {
+      const socialEl = document.getElementById('vm-social-links-list');
+      if (!socialEl || !Array.isArray(window.portfolioSocialLinks)) return;
+
+      const optionsHtml = (selected) => Object.keys(SOCIAL_PLATFORM_PRESETS).map(k =>
+        `<option value="${k}" ${selected === k ? 'selected' : ''}>${escapeHtml(SOCIAL_PLATFORM_PRESETS[k].label)}</option>`
+      ).join('');
+
+      socialEl.innerHTML = window.portfolioSocialLinks.map((item, idx) => `
+        <div class="vm-social-row" data-social-row-idx="${idx}">
+          <select class="form-input form-select vm-social-platform" data-idx="${idx}">
+            ${optionsHtml(item.platform || 'custom')}
+          </select>
+          <input type="text" class="form-input vm-social-url" data-idx="${idx}" value="${escapeHtml(item.url || '')}" placeholder="Profile/Page URL (Blank = Hide)">
+          <input type="text" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Optional custom logo URL (PNG/SVG)">
+          <button type="button" class="admin-del-btn vm-del-social-btn" data-del-social-idx="${idx}">×</button>
+        </div>
+      `).join('');
+    }
+
+    function openVisualMediaModal() {
+      if (!mediaModal) return;
+
+      renderMediaModalSocialRows();
+
+      const svcLogosEl = document.getElementById('vm-services-logos-list');
+      if (svcLogosEl && Array.isArray(window.portfolioServices)) {
+        svcLogosEl.innerHTML = window.portfolioServices.map((svc, idx) => `
+          <div class="admin-field">
+            <label for="vm-svc-logo-${idx}">${escapeHtml(svc.title)} — Logo Image URL (Blank = Emoji "${escapeHtml(svc.icon || '🎬')}")</label>
+            <input type="text" id="vm-svc-logo-${idx}" class="form-input vm-svc-logo-input" data-svc-idx="${idx}" value="${escapeHtml(svc.logoUrl || '')}" placeholder="https://... (Optional custom icon image)">
+          </div>
+        `).join('');
+      }
+
+      const techLogosContainer = document.getElementById('vm-tech-logos-list');
+      if (techLogosContainer && Array.isArray(window.portfolioTools)) {
+        const presetOptions = (selected) => Object.keys(SOFTWARE_LOGO_PRESETS).map(k =>
+          `<option value="${k}" ${selected === k ? 'selected' : ''}>${escapeHtml(SOFTWARE_LOGO_PRESETS[k].label)}</option>`
+        ).join('');
+
+        techLogosContainer.innerHTML = window.portfolioTools.map((tool, idx) => `
+          <div class="vm-tech-row" data-tech-row-idx="${idx}">
+            <span class="vm-tool-label">${escapeHtml(tool.name)}</span>
+            <select class="form-input form-select vm-tool-preset" data-tool-idx="${idx}">
+              ${presetOptions(tool.presetLogo || 'none')}
+            </select>
+            <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Optional custom logo URL (PNG/SVG)">
+          </div>
+        `).join('');
+      }
+
+      const statsLogosEl = document.getElementById('vm-stats-logos-list');
+      if (statsLogosEl && Array.isArray(window.portfolioStats)) {
+        statsLogosEl.innerHTML = window.portfolioStats.map((st, idx) => `
+          <div class="admin-field">
+            <label for="vm-stat-logo-${idx}">${escapeHtml(st.label)} — Logo Image URL (Blank = Emoji "${escapeHtml(st.icon || '🏆')}")</label>
+            <input type="text" id="vm-stat-logo-${idx}" class="form-input vm-stat-logo-input" data-stat-idx="${idx}" value="${escapeHtml(st.logoUrl || '')}" placeholder="https://... (Optional custom icon image)">
+          </div>
+        `).join('');
+      }
+
+      mediaModal.classList.add('active');
+      lockBodyScroll();
+    }
+
+    function enterVisualEditMode() {
+      if (typeof closeAllModals === 'function') closeAllModals();
+      if (!lastSavedSnapshot) captureSavedSnapshot();
+      document.body.classList.add('is-visual-edit-mode');
+      syncEditableDomFlags();
+
+      if (veLockStateEl) {
+        veLockStateEl.textContent = window.pricingLockRequired === false ? 'No' : 'Yes';
+      }
+      setVisualStatus('Click any text, icon or + Add button to edit live');
+    }
+
+    function exitVisualEditMode() {
+      hideIconPicker();
+      if (mediaModal) mediaModal.classList.remove('active');
+      document.body.classList.remove('is-visual-edit-mode');
+      syncEditableDomFlags();
+      unlockBodyScroll();
+    }
+
+    // Seed initial dynamic templates right away on startup and attach listeners
+    seedDefaultsFromDom();
+    renderFilterTabsAndVideoCheckboxes();
+    renderServicesGrid();
+    renderTechGrid();
+    renderStatsBar();
+    renderSocialBars();
+    renderContactServicesSelectAndEditor();
+    renderFaqAccordion();
+    renderTimelineItems();
+    renderPricingGrid();
+    setTimeout(() => { if (!lastSavedSnapshot) captureSavedSnapshot(); }, 600);
+
+    // Enforce paste character limits cleanly inside editable fields
+    document.addEventListener('paste', (e) => {
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
+      const el = e.target.closest('[data-setting][contenteditable="true"]');
+      if (!el) return;
+      e.preventDefault();
+      const maxLen = getMaxCharsForElement(el);
+      const currentText = el.textContent || '';
+      const pasted = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\s+/g, ' ');
+      const sel = window.getSelection();
+      const selectedLen = sel && !sel.isCollapsed ? sel.toString().length : 0;
+      const available = Math.max(0, maxLen - (currentText.length - selectedLen));
+      const allowedPaste = pasted.slice(0, available);
+      if (pasted.length > available) {
+        showVisualToast(`Character limit reached (max ${maxLen} characters)!`, true);
+      }
+      if (allowedPaste) {
+        document.execCommand('insertText', false, allowedPaste);
+      }
+    });
+
+    // Inline typing listener (enforces character limits + updates fixed & dynamic data)
+    document.addEventListener('input', (e) => {
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
+      const el = e.target.closest('[data-setting]');
+      if (!el) return;
+      const key = el.getAttribute('data-setting');
+      if (!key || LOCKED_KEYS.has(key)) return;
+
+      const maxLen = getMaxCharsForElement(el);
+      let textVal = el.textContent || '';
+      if (textVal.length > maxLen) {
+        textVal = textVal.slice(0, maxLen);
+        el.textContent = textVal;
+        placeCaretAtEnd(el);
+        showVisualToast(`Max ${maxLen} characters allowed in this field!`, true);
+      }
+
+      const dynType = el.getAttribute('data-dyn-type');
+
+      if (dynType === 'category') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioCategories[idx]) {
+          window.portfolioCategories[idx].label = textVal.replace(/\s+/g, ' ').trim();
+          renderVideoCategoryCheckboxes();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'svc_title' || dynType === 'svc_desc') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioServices[idx]) {
+          window.portfolioServices[idx][dynType === 'svc_title' ? 'title' : 'desc'] = textVal.trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'stat_val' || dynType === 'stat_lbl') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioStats[idx]) {
+          window.portfolioStats[idx][dynType === 'stat_val' ? 'value' : 'label'] = textVal.trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'tool_badge') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioTools[idx]) {
+          window.portfolioTools[idx].badge = textVal.replace(/\s+/g, ' ').trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'tool_name') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioTools[idx]) {
+          window.portfolioTools[idx].name = textVal.replace(/\s+/g, ' ').trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'contact_svc') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioContactServices[idx] !== undefined) {
+          window.portfolioContactServices[idx] = textVal.replace(/\s+/g, ' ').trim();
+          const sel = document.getElementById('contact-service');
+          if (sel && sel.options[idx + 1]) {
+            const cleanLbl = window.portfolioContactServices[idx] || 'Service';
+            sel.options[idx + 1].value = cleanLbl;
+            sel.options[idx + 1].textContent = cleanLbl;
+          }
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'faq_q' || dynType === 'faq_a') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioFaqs[idx]) {
+          window.portfolioFaqs[idx][dynType === 'faq_q' ? 'q' : 'a'] = textVal.trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'time_year' || dynType === 'time_title' || dynType === 'time_desc') {
+        const idx = Number(el.getAttribute('data-dyn-idx'));
+        if (window.portfolioTimeline[idx]) {
+          const prop = dynType === 'time_year' ? 'year' : (dynType === 'time_title' ? 'title' : 'desc');
+          window.portfolioTimeline[idx][prop] = textVal.trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'pkg_title' || dynType === 'pkg_desc') {
+        const pIdx = Number(el.getAttribute('data-pkg-idx'));
+        if (window.portfolioPricingPackages[pIdx]) {
+          window.portfolioPricingPackages[pIdx][dynType === 'pkg_title' ? 'title' : 'desc'] = textVal.trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else if (dynType === 'pkg_row_lbl' || dynType === 'pkg_row_price' || dynType === 'pkg_row_sub') {
+        const pIdx = Number(el.getAttribute('data-pkg-idx'));
+        const rIdx = Number(el.getAttribute('data-row-idx'));
+        if (window.portfolioPricingPackages[pIdx] && window.portfolioPricingPackages[pIdx].rows[rIdx]) {
+          const prop = dynType === 'pkg_row_lbl' ? 'label' : (dynType === 'pkg_row_price' ? 'price' : 'sub');
+          window.portfolioPricingPackages[pIdx].rows[rIdx][prop] = textVal.trim();
+          syncDynamicJsonIntoSettings();
+        }
+      } else {
+        window.portfolioSettings[key] = textVal.trim();
+        document.querySelectorAll(`[data-setting="${key}"]`).forEach(other => {
+          if (other !== el) other.textContent = textVal;
+        });
+        if (key === 'contact_email_val') {
+          document.querySelectorAll('a.contact-link[data-setting="contact_email_val"]').forEach(a => {
+            a.href = `mailto:${textVal.trim()}`;
+          });
+        }
+        if (key === 'contact_phone_val') {
+          document.querySelectorAll('a.contact-link[data-setting="contact_phone_val"]').forEach(a => {
+            a.href = `tel:${textVal.trim()}`;
+          });
+        }
+      }
+
+      setVisualStatus(`${textVal.length}/${maxLen} chars — click SAVE & PUBLISH 💾`);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
+      const el = e.target.closest('[data-setting][contenteditable="true"]');
+      if (el && e.key === ' ') {
+        e.stopPropagation();
+      }
+      if (el && e.key === 'Enter' && !e.shiftKey && el.tagName !== 'P') {
+        e.preventDefault();
+        el.blur();
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
+      const el = e.target.closest('[data-setting][contenteditable="true"]');
+      if (el && e.key === ' ' && el.closest('button')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    });
+
+    // Global capture click handler for Visual Edit Mode (Icons, Links, Dynamic Add/Remove)
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
+
+      if (iconPicker && iconPicker.classList.contains('active') && !e.target.closest('#visual-icon-picker') && !e.target.closest('[data-edit-icon]')) {
+        hideIconPicker();
+      }
+
+      const iconEl = e.target.closest('[data-edit-icon]');
+      if (iconEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        showIconPicker(iconEl, iconEl.getAttribute('data-edit-icon'));
+        return;
+      }
+
+      const linkEl = e.target.closest('[data-edit-link]');
+      if (linkEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        openVisualMediaModal();
+        return;
+      }
+
+      // Clicking a .tech-badge image/background or custom .service-icon-box / .stat-icon opens Logos & Links
+      const badgeBox = e.target.closest('.tech-badge, .service-icon-box, .stat-icon');
+      if (badgeBox && !e.target.closest('[data-setting]') && !e.target.closest('[data-edit-icon]') && !e.target.closest('.ve-item-del-btn')) {
+        e.preventDefault();
+        e.stopPropagation();
+        openVisualMediaModal();
+        return;
+      }
+
+      if (e.target.closest('a.contact-link[data-setting]')) {
+        e.preventDefault();
+      }
+
+      // Dynamic Add / Remove buttons with strict Min/Max limit checks + popups
+      if (e.target.closest('#ve-add-category-btn')) {
+        e.preventDefault();
+        if (window.portfolioCategories.length >= LIMITS.categories.max) {
+          showVisualToast(`Maximum ${LIMITS.categories.max} categories limit reached!`, true);
+          return;
+        }
+        const num = window.portfolioCategories.length;
+        const label = `New Category ${num}`;
+        window.portfolioCategories.push({ slug: `custom-${Date.now().toString(36).slice(-4)}`, label, key: `filter_dyn_${num}` });
+        renderFilterTabsAndVideoCheckboxes();
+        showVisualToast(`Category "${label}" added! Click text to rename.`);
+        return;
+      }
+
+      const delCatBtn = e.target.closest('[data-del-cat-idx]');
+      if (delCatBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioCategories.length <= LIMITS.categories.min) {
+          showVisualToast(`Minimum 1 category tab is required besides All Work!`, true);
+          return;
+        }
+        const idx = Number(delCatBtn.getAttribute('data-del-cat-idx'));
+        window.portfolioCategories.splice(idx, 1);
+        renderFilterTabsAndVideoCheckboxes();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-svc-btn')) {
+        e.preventDefault();
+        if (window.portfolioServices.length >= LIMITS.services.max) {
+          showVisualToast(`Maximum ${LIMITS.services.max} services limit reached!`, true);
+          return;
+        }
+        window.portfolioServices.push({ icon: '✨', logoUrl: '', title: 'New Service', desc: 'Describe your service value and deliverables...' });
+        renderServicesGrid();
+        return;
+      }
+
+      const delSvcBtn = e.target.closest('[data-del-svc-idx]');
+      if (delSvcBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioServices.length <= LIMITS.services.min) {
+          showVisualToast(`Minimum ${LIMITS.services.min} services must remain!`, true);
+          return;
+        }
+        window.portfolioServices.splice(Number(delSvcBtn.getAttribute('data-del-svc-idx')), 1);
+        renderServicesGrid();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-stat-btn')) {
+        e.preventDefault();
+        if (window.portfolioStats.length >= LIMITS.stats.max) {
+          showVisualToast(`Maximum ${LIMITS.stats.max} achievement cards limit reached!`, true);
+          return;
+        }
+        window.portfolioStats.push({ icon: '🏆', logoUrl: '', value: '50+', label: 'New Milestone' });
+        renderStatsBar();
+        return;
+      }
+
+      const delStatBtn = e.target.closest('[data-del-stat-idx]');
+      if (delStatBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioStats.length <= LIMITS.stats.min) {
+          showVisualToast(`Minimum ${LIMITS.stats.min} achievement cards must remain!`, true);
+          return;
+        }
+        window.portfolioStats.splice(Number(delStatBtn.getAttribute('data-del-stat-idx')), 1);
+        renderStatsBar();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-tool-btn')) {
+        e.preventDefault();
+        if (window.portfolioTools.length >= LIMITS.tools.max) {
+          showVisualToast(`Maximum ${LIMITS.tools.max} software tools allowed!`, true);
+          return;
+        }
+        window.portfolioTools.push({ badge: 'New', name: 'New Software', badgeClass: 'tech-badge badge-custom', logoUrl: '' });
+        renderTechGrid();
+        showVisualToast('New software added! Paste logo URL in "Logos & Links" if needed.');
+        return;
+      }
+
+      const delToolBtn = e.target.closest('[data-del-tool-idx]');
+      if (delToolBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioTools.length <= LIMITS.tools.min) {
+          showVisualToast(`Minimum ${LIMITS.tools.min} software tools are required!`, true);
+          return;
+        }
+        window.portfolioTools.splice(Number(delToolBtn.getAttribute('data-del-tool-idx')), 1);
+        renderTechGrid();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-faq-btn')) {
+        e.preventDefault();
+        if (window.portfolioFaqs.length >= LIMITS.faqs.max) {
+          showVisualToast(`Maximum ${LIMITS.faqs.max} FAQ items limit reached!`, true);
+          return;
+        }
+        window.portfolioFaqs.push({ q: 'New Question? Click to edit', a: 'Write your detailed answer here.' });
+        renderFaqAccordion();
+        const items = document.querySelectorAll('#faq-modal .faq-item');
+        if (items.length) items[items.length - 1].classList.add('open');
+        return;
+      }
+
+      const delFaqBtn = e.target.closest('[data-del-faq-idx]');
+      if (delFaqBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioFaqs.length <= LIMITS.faqs.min) {
+          showVisualToast(`Minimum ${LIMITS.faqs.min} FAQ questions must remain!`, true);
+          return;
+        }
+        window.portfolioFaqs.splice(Number(delFaqBtn.getAttribute('data-del-faq-idx')), 1);
+        renderFaqAccordion();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-time-btn')) {
+        e.preventDefault();
+        if (window.portfolioTimeline.length >= LIMITS.timeline.max) {
+          showVisualToast(`Maximum ${LIMITS.timeline.max} timeline milestones limit reached!`, true);
+          return;
+        }
+        window.portfolioTimeline.push({ year: '2027', title: 'New Achievement', desc: 'Describe your milestone here...' });
+        renderTimelineItems();
+        return;
+      }
+
+      const delTimeBtn = e.target.closest('[data-del-time-idx]');
+      if (delTimeBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioTimeline.length <= LIMITS.timeline.min) {
+          showVisualToast(`Minimum ${LIMITS.timeline.min} career milestones must remain!`, true);
+          return;
+        }
+        window.portfolioTimeline.splice(Number(delTimeBtn.getAttribute('data-del-time-idx')), 1);
+        renderTimelineItems();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-pkg-btn')) {
+        e.preventDefault();
+        if (window.portfolioPricingPackages.length >= LIMITS.pricingPackages.max) {
+          showVisualToast(`Maximum ${LIMITS.pricingPackages.max} pricing packages allowed!`, true);
+          return;
+        }
+        window.portfolioPricingPackages.push({
+          icon: '🚀',
+          title: 'New Package',
+          desc: 'Describe what this package includes...',
+          service: 'AI Video Production',
+          rows: [{ label: 'Standard Plan', price: '₹999', sub: 'Fast delivery • Commercial use' }]
+        });
+        renderPricingGrid();
+        return;
+      }
+
+      const delPkgBtn = e.target.closest('[data-del-pkg-idx]');
+      if (delPkgBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioPricingPackages.length <= LIMITS.pricingPackages.min) {
+          showVisualToast(`Minimum ${LIMITS.pricingPackages.min} pricing package must remain!`, true);
+          return;
+        }
+        window.portfolioPricingPackages.splice(Number(delPkgBtn.getAttribute('data-del-pkg-idx')), 1);
+        renderPricingGrid();
+        return;
+      }
+
+      const addPkgRowBtn = e.target.closest('[data-add-pkg-row]');
+      if (addPkgRowBtn) {
+        e.preventDefault();
+        const pIdx = Number(addPkgRowBtn.getAttribute('data-add-pkg-row'));
+        const pkg = window.portfolioPricingPackages[pIdx];
+        if (!pkg) return;
+        if (pkg.rows.length >= LIMITS.pricingRows.max) {
+          showVisualToast(`Maximum ${LIMITS.pricingRows.max} rate rows per package!`, true);
+          return;
+        }
+        pkg.rows.push({ label: 'New Option', price: '₹499', sub: 'Option details...' });
+        renderPricingGrid();
+        return;
+      }
+
+      const delPkgRowBtn = e.target.closest('[data-del-pkg-row]');
+      if (delPkgRowBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const [pIdxStr, rIdxStr] = delPkgRowBtn.getAttribute('data-del-pkg-row').split(':');
+        const pkg = window.portfolioPricingPackages[Number(pIdxStr)];
+        if (!pkg) return;
+        if (pkg.rows.length <= LIMITS.pricingRows.min) {
+          showVisualToast(`Minimum ${LIMITS.pricingRows.min} rate row per package is required!`, true);
+          return;
+        }
+        pkg.rows.splice(Number(rIdxStr), 1);
+        renderPricingGrid();
+        return;
+      }
+
+      if (e.target.closest('#ve-add-cs-btn')) {
+        e.preventDefault();
+        if (window.portfolioContactServices.length >= LIMITS.contactServices.max) {
+          showVisualToast(`Maximum ${LIMITS.contactServices.max} dropdown service options allowed!`, true);
+          return;
+        }
+        window.portfolioContactServices.push(`New Service ${window.portfolioContactServices.length + 1}`);
+        renderContactServicesSelectAndEditor();
+        showVisualToast('New service option added — click text above to rename!');
+        return;
+      }
+
+      const delCsBtn = e.target.closest('[data-del-cs-idx]');
+      if (delCsBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.portfolioContactServices.length <= LIMITS.contactServices.min) {
+          showVisualToast(`Minimum ${LIMITS.contactServices.min} service option must remain!`, true);
+          return;
+        }
+        window.portfolioContactServices.splice(Number(delCsBtn.getAttribute('data-del-cs-idx')), 1);
+        renderContactServicesSelectAndEditor();
+      }
+    }, true);
+
+    if (vipGrid) {
+      vipGrid.addEventListener('click', (e) => {
+        const opt = e.target.closest('[data-picked-icon]');
+        if (opt) applyPickedIcon(opt.getAttribute('data-picked-icon'));
+      });
+    }
+    if (vipCloseBtn) vipCloseBtn.addEventListener('click', hideIconPicker);
+    if (vipApplyCustomBtn && vipCustomInput) {
+      vipApplyCustomBtn.addEventListener('click', () => applyPickedIcon(vipCustomInput.value));
+    }
+
+    if (closeMediaBtn && mediaModal) {
+      closeMediaBtn.addEventListener('click', () => {
+        mediaModal.classList.remove('active');
+        unlockBodyScroll();
+      });
+    }
+    if (vmApplyBtn && mediaModal) {
+      vmApplyBtn.addEventListener('click', () => {
+        // Save Social Links
+        const newSocials = [];
+        document.querySelectorAll('#vm-social-links-list .vm-social-row').forEach(row => {
+          const plat = row.querySelector('.vm-social-platform')?.value || 'custom';
+          const url = row.querySelector('.vm-social-url')?.value.trim() || '';
+          const customLogoUrl = row.querySelector('.vm-social-img')?.value.trim() || '';
+          newSocials.push({ platform: plat, url, customLogoUrl });
+        });
+        if (newSocials.length >= LIMITS.socials.min) {
+          window.portfolioSocialLinks = newSocials;
+        }
+        renderSocialBars();
+
+        // Save Services custom logo URLs
+        document.querySelectorAll('.vm-svc-logo-input').forEach(inp => {
+          const sIdx = Number(inp.getAttribute('data-svc-idx'));
+          if (window.portfolioServices && window.portfolioServices[sIdx]) {
+            window.portfolioServices[sIdx].logoUrl = inp.value.trim();
+          }
+        });
+        renderServicesGrid();
+
+        // Save Tools preset + custom logo URLs
+        document.querySelectorAll('#vm-tech-logos-list .vm-tech-row').forEach(row => {
+          const tIdx = Number(row.getAttribute('data-tech-row-idx'));
+          if (window.portfolioTools && window.portfolioTools[tIdx]) {
+            const presetVal = row.querySelector('.vm-tool-preset')?.value || 'none';
+            const customUrl = row.querySelector('.vm-tool-logo-input')?.value.trim() || '';
+            window.portfolioTools[tIdx].presetLogo = presetVal;
+            window.portfolioTools[tIdx].logoUrl = customUrl;
+          }
+        });
+        renderTechGrid();
+
+        // Save Stats custom logo URLs
+        document.querySelectorAll('.vm-stat-logo-input').forEach(inp => {
+          const stIdx = Number(inp.getAttribute('data-stat-idx'));
+          if (window.portfolioStats && window.portfolioStats[stIdx]) {
+            window.portfolioStats[stIdx].logoUrl = inp.value.trim();
+          }
+        });
+        renderStatsBar();
+
+        syncDynamicJsonIntoSettings();
+        mediaModal.classList.remove('active');
+        unlockBodyScroll();
+        setVisualStatus('Logos & Links applied — click SAVE & PUBLISH 💾');
+        showVisualToast('Logos & Links updated across sections ✅');
+      });
+    }
+
+    const addSocialBtn = document.getElementById('vm-add-social-btn');
+    if (addSocialBtn) {
+      addSocialBtn.addEventListener('click', () => {
+        if (!Array.isArray(window.portfolioSocialLinks)) return;
+        if (window.portfolioSocialLinks.length >= LIMITS.socials.max) {
+          showVisualToast(`Maximum ${LIMITS.socials.max} social links allowed!`, true);
+          return;
+        }
+        window.portfolioSocialLinks.push({ platform: 'linkedin', url: 'https://linkedin.com', customLogoUrl: '' });
+        renderMediaModalSocialRows();
+      });
+    }
+
+    const vmSocialListEl = document.getElementById('vm-social-links-list');
+    if (vmSocialListEl) {
+      vmSocialListEl.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-social-idx]');
+        if (!delBtn) return;
+        if (window.portfolioSocialLinks.length <= LIMITS.socials.min) {
+          showVisualToast(`Minimum ${LIMITS.socials.min} social link row must remain!`, true);
+          return;
+        }
+        const idx = Number(delBtn.getAttribute('data-del-social-idx'));
+        window.portfolioSocialLinks.splice(idx, 1);
+        renderMediaModalSocialRows();
+      });
+    }
+
+    function openAdminModal(openToDashboardDirectly) {
+      updateModeUI();
+      if (loginError) loginError.textContent = '';
+      if (saveStatus) {
+        saveStatus.textContent = '';
+        saveStatus.classList.remove('is-error');
+      }
+      if (sessionPassword && openToDashboardDirectly) {
+        showDashboard();
+      } else if (sessionPassword && !document.body.classList.contains('is-visual-edit-mode')) {
+        enterVisualEditMode();
+        return;
+      } else {
+        if (loginView) loginView.style.display = 'block';
+        if (dashboardView) dashboardView.style.display = 'none';
+      }
+      modal.classList.add('active');
+      lockBodyScroll();
+      if (passInput && !sessionPassword) setTimeout(() => passInput.focus(), 80);
+    }
+
+    function getPlacementValue(item) {
+      if (item.isShowreel) return 'Hero Showreel';
+      if (item.showInCarousel) return 'Carousel + All';
+      return 'All Only';
+    }
+
+    function resetVideoForm() {
+      editingVideoIdx = null;
+      if (videoFormTitle) videoFormTitle.textContent = '➕ Add New Video';
+      if (addVideoBtn) addVideoBtn.textContent = '+ ADD TO LIST';
+      if (cancelEditBtn) cancelEditBtn.style.display = 'none';
+      ['admin-new-yt', 'admin-new-title', 'admin-new-badge', 'admin-new-thumb', 'admin-new-desc', 'admin-new-tags'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const placementSel = document.getElementById('admin-new-placement');
+      if (placementSel) placementSel.value = 'All Only';
+      renderVideoCategoryCheckboxes();
+    }
+
+    function renderAdminVideosList() {
+      if (!videosListEl) return;
+      if (videoCountEl) videoCountEl.textContent = String(draftProjects.length);
+
+      videosListEl.innerHTML = draftProjects.map((item, idx) => {
+        const placement = getPlacementValue(item);
+        return `
+          <div class="admin-video-row" data-idx="${idx}">
+            <div class="admin-video-meta">
+              <div class="admin-video-title">${escapeHtml(item.title)}</div>
+              <div class="admin-video-sub">${escapeHtml(item.category)} • ID: ${escapeHtml(item.youtubeId)}</div>
+            </div>
+            <select class="admin-mini-select admin-row-placement" data-idx="${idx}">
+              <option value="All Only" ${placement === 'All Only' ? 'selected' : ''}>All Only</option>
+              <option value="Carousel + All" ${placement === 'Carousel + All' ? 'selected' : ''}>Carousel + All</option>
+              <option value="Hero Showreel" ${placement === 'Hero Showreel' ? 'selected' : ''}>Hero Showreel</option>
+            </select>
+            <div class="admin-video-actions">
+              <button type="button" class="admin-edit-btn" data-edit-idx="${idx}">✏️ Edit</button>
+              <button type="button" class="admin-del-btn" data-del-idx="${idx}">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      videosListEl.querySelectorAll('.admin-row-placement').forEach(sel => {
+        sel.onchange = () => {
+          const i = Number(sel.getAttribute('data-idx'));
+          const val = sel.value;
+          if (val === 'Hero Showreel') {
+            draftProjects.forEach((p, idx) => {
+              if (idx !== i && p.isShowreel) p.isShowreel = false;
+            });
+            draftProjects[i].isShowreel = true;
+            draftProjects[i].showInCarousel = false;
+            renderAdminVideosList();
+          } else {
+            draftProjects[i].isShowreel = false;
+            draftProjects[i].showInCarousel = val === 'Carousel + All';
+          }
+        };
+      });
+
+      videosListEl.querySelectorAll('[data-edit-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute('data-edit-idx'));
+          const item = draftProjects[i];
+          if (!item) return;
+
+          editingVideoIdx = i;
+          if (videoFormTitle) videoFormTitle.textContent = `✏️ Edit Video #${i + 1}`;
+          if (addVideoBtn) addVideoBtn.textContent = '💾 UPDATE VIDEO';
+          if (cancelEditBtn) cancelEditBtn.style.display = 'inline-flex';
+
+          const setField = (id, v) => {
+            const el = document.getElementById(id);
+            if (el) el.value = v || '';
+          };
+          setField('admin-new-yt', item.youtubeId ? `https://www.youtube.com/watch?v=${item.youtubeId}` : '');
+          setField('admin-new-title', item.title);
+          setField('admin-new-badge', item.category);
+          setField('admin-new-thumb', item.thumbnail);
+          setField('admin-new-desc', item.description);
+          setField('admin-new-tags', Array.isArray(item.tags) ? item.tags.join(', ') : '');
+          setField('admin-new-placement', getPlacementValue(item));
+          renderVideoCategoryCheckboxes(item.categorySlug);
+
+          if (videoFormTitle) videoFormTitle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+      });
+
+      videosListEl.querySelectorAll('[data-del-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.getAttribute('data-del-idx'));
+          if (editingVideoIdx === i) resetVideoForm();
+          else if (editingVideoIdx !== null && editingVideoIdx > i) editingVideoIdx--;
+          draftProjects.splice(i, 1);
+          renderAdminVideosList();
+        };
+      });
+    }
+
+    function showDashboard() {
+      draftProjects = (window.projectsData || defaultProjectsData).map(item => Object.assign({}, item));
+      if (loginView) loginView.style.display = 'none';
+      if (dashboardView) dashboardView.style.display = 'block';
+      resetVideoForm();
+      renderAdminVideosList();
+    }
+
+    function publishPortfolioChanges(projectsToSave, settingsToSave, onStatus) {
+      const applyLocally = () => {
+        window.projectsData = projectsToSave.map(item => Object.assign({}, item));
+        renderAllProjects(window.projectsData);
+        applyPortfolioSettings(settingsToSave);
+        captureSavedSnapshot();
+      };
+
+      if (!hasLiveBackend()) {
+        applyLocally();
+        if (onStatus) onStatus('Preview saved locally! (Connect Apps Script URL in script.js for permanent Google Sheet sync.)', false);
+        showVisualToast('Changes applied & snapshot updated ✅');
+        return;
+      }
+
+      if (onStatus) onStatus('Saving to Google Sheet...', false);
+      if (veSaveBtn) veSaveBtn.disabled = true;
+      if (saveAllBtn) saveAllBtn.disabled = true;
+
+      fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveAll',
+          password: sessionPassword,
+          projects: projectsToSave,
+          settings: settingsToSave
+        })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.ok) {
+            applyLocally();
+            if (onStatus) onStatus('Published live to Google Sheet ✅', false);
+            showVisualToast('Published live to Google Sheet ✅');
+          } else if (onStatus) {
+            onStatus((data && data.error) || 'Save failed.', true);
+          }
+        })
+        .catch(() => {
+          if (onStatus) onStatus('Network error saving to Apps Script.', true);
+        })
+        .finally(() => {
+          if (veSaveBtn) veSaveBtn.disabled = false;
+          if (saveAllBtn) saveAllBtn.disabled = false;
+        });
+    }
+
+    if (veVideosBtn) veVideosBtn.addEventListener('click', () => openAdminModal(true));
+    if (veMediaBtn) veMediaBtn.addEventListener('click', openVisualMediaModal);
+    if (veResetBtn) veResetBtn.addEventListener('click', restoreLastSavedLayout);
+
+    if (veToggleLockBtn) {
+      veToggleLockBtn.addEventListener('click', () => {
+        const nextLocked = window.pricingLockRequired === false ? 'Yes' : 'No';
+        applyPortfolioSettings({ pricing_locked: nextLocked });
+        setVisualStatus(`Pricing Lock set to "${nextLocked}" — click SAVE & PUBLISH 💾`);
+      });
+    }
+
+    if (veSaveBtn) {
+      veSaveBtn.addEventListener('click', () => {
+        const currentSettings = collectAllVisualSettings();
+        const currentProjects = (window.projectsData || defaultProjectsData).map(item => Object.assign({}, item));
+        publishPortfolioChanges(currentProjects, currentSettings, (msg, isErr) => {
+          setVisualStatus(msg, isErr);
+        });
+      });
+    }
+
+    if (veExitBtn) veExitBtn.addEventListener('click', exitVisualEditMode);
+    if (cancelEditBtn) cancelEditBtn.addEventListener('click', resetVideoForm);
+
+    if (copyrightTrigger) {
+      let tapCount = 0;
+      let tapTimer = null;
+      copyrightTrigger.addEventListener('click', () => {
+        tapCount++;
+        clearTimeout(tapTimer);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          openAdminModal(false);
+        } else {
+          tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+        }
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        openAdminModal(false);
+      }
+    });
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = passInput ? passInput.value.trim() : '';
+      if (!entered) return;
+      if (loginError) loginError.textContent = '';
+
+      if (!hasLiveBackend()) {
+        if (entered === 'demo1234') {
+          sessionPassword = entered;
+          enterVisualEditMode();
+        } else if (loginError) {
+          loginError.textContent = 'Wrong prototype password (use demo1234).';
+        }
+        return;
+      }
+
+      const unlockBtn = document.getElementById('admin-unlock-btn');
+      if (unlockBtn) unlockBtn.disabled = true;
+
+      fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'verify', password: entered })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.ok) {
+            sessionPassword = entered;
+            enterVisualEditMode();
+          } else if (loginError) {
+            loginError.textContent = (data && data.error) || 'Incorrect password.';
+          }
+        })
+        .catch(() => {
+          if (loginError) loginError.textContent = 'Could not connect to Apps Script backend.';
+        })
+        .finally(() => {
+          if (unlockBtn) unlockBtn.disabled = false;
+        });
+    });
+
+    if (addVideoBtn) {
+      addVideoBtn.addEventListener('click', () => {
+        const ytInput = document.getElementById('admin-new-yt');
+        const titleInput = document.getElementById('admin-new-title');
+        const placementSel = document.getElementById('admin-new-placement');
+        const badgeInput = document.getElementById('admin-new-badge');
+        const thumbInput = document.getElementById('admin-new-thumb');
+        const descInput = document.getElementById('admin-new-desc');
+        const tagsInput = document.getElementById('admin-new-tags');
+
+        const { youtubeId, isShortsUrl } = extractYouTubeInfo(ytInput ? ytInput.value : '');
+        if (!youtubeId) {
+          if (saveStatus) {
+            saveStatus.textContent = 'Please paste a valid YouTube or Shorts link first.';
+            saveStatus.classList.add('is-error');
+          }
+          return;
+        }
+
+        const checkedCats = Array.from(document.querySelectorAll('#admin-new-categories input:checked')).map(c => c.value);
+        const rawCats = checkedCats.join(', ');
+        const rawBadge = badgeInput ? badgeInput.value.trim() : '';
+        const rawTags = tagsInput ? tagsInput.value.trim() : '';
+        const rawTitle = titleInput ? titleInput.value.trim() : '';
+        const rawDesc = descInput ? descInput.value.trim() : '';
+        const rawThumb = thumbInput ? thumbInput.value.trim() : '';
+        const placement = placementSel ? placementSel.value : 'All Only';
+
+        const categorySlug = normalizeCategorySlugs(rawCats, rawTags, rawBadge);
+        const category = inferBadgeLabel(rawBadge, categorySlug);
+        const prevItem = editingVideoIdx !== null ? draftProjects[editingVideoIdx] : null;
+        const isVertical = prevItem ? (prevItem.youtubeId === youtubeId ? prevItem.isVertical : Boolean(isShortsUrl && !rawThumb)) : Boolean(isShortsUrl && !rawThumb);
+        const tags = rawTags ? rawTags.split(',').map(t => t.trim()).filter(Boolean) : categorySlug.split(' ').map(s => s.toUpperCase());
+
+        if (placement === 'Hero Showreel') {
+          draftProjects.forEach((p, idx) => {
+            if (idx !== editingVideoIdx) p.isShowreel = false;
+          });
+        }
+
+        const nextItem = {
+          id: prevItem ? prevItem.id : draftProjects.length + 1,
+          title: rawTitle || 'Featured Video Project',
+          category,
+          categorySlug,
+          description: rawDesc || 'High-impact video production tailored for audience retention and brand conversion.',
+          youtubeId,
+          thumbnail: rawThumb,
+          isVertical,
+          isShowreel: placement === 'Hero Showreel',
+          showInCarousel: placement === 'Carousel + All',
+          tags,
+          needsTitleLookup: !rawTitle,
+          needsDescLookup: !rawDesc
+        };
+
+        enrichMissingYouTubeMetadata([nextItem]).then(() => {
+          if (editingVideoIdx !== null) {
+            draftProjects[editingVideoIdx] = nextItem;
+            if (saveStatus) {
+              saveStatus.textContent = `Updated "${nextItem.title}" — click SAVE & PUBLISH 💾`;
+              saveStatus.classList.remove('is-error');
+            }
+          } else {
+            draftProjects.push(nextItem);
+            if (saveStatus) {
+              saveStatus.textContent = `Added "${nextItem.title}" to list — click SAVE & PUBLISH 💾`;
+              saveStatus.classList.remove('is-error');
+            }
+          }
+          resetVideoForm();
+          renderAdminVideosList();
+        });
+      });
+    }
+
+    if (saveAllBtn) {
+      saveAllBtn.addEventListener('click', () => {
+        const latestSettings = collectAllVisualSettings();
+        publishPortfolioChanges(draftProjects, latestSettings, (msg, isErr) => {
+          if (saveStatus) {
+            saveStatus.textContent = msg;
+            saveStatus.classList.toggle('is-error', Boolean(isErr));
+          }
+          setVisualStatus(msg, isErr);
+        });
+      });
+    }
+  }
+
   let setupExecuted = false;
   function setupFeatures() {
     if (setupExecuted) return;
@@ -1840,6 +3904,7 @@
     initHeroViewWorkBtn();
     initExperienceModal();
     initPricingSystem();
+    initAdminDevMode();
     loadAndRenderProjectsData();
   }
   document.addEventListener('DOMContentLoaded', setupFeatures);
