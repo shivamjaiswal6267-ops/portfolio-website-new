@@ -4268,3 +4268,62 @@ body.is-visual-edit-mode .ve-contact-services-editor.ve-edit-only {
   opacity: 0.28;
   cursor: not-allowed;
 }
+
+/* --------------------------------------------------------------------------
+   ONE-TIME SMOOTH SCROLL REVEAL & HERO ENTRANCE (GPU-only: transform + opacity)
+   Plays ONCE per element, then stops cleanly with zero ongoing FPS cost
+   -------------------------------------------------------------------------- */
+.reveal-item {
+  opacity: 0;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease-out;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-up {
+  transform: translate3d(0, 22px, 0);
+}
+
+.reveal-left {
+  transform: translate3d(-24px, 0, 0);
+}
+
+.reveal-right {
+  transform: translate3d(24px, 0, 0);
+}
+
+/* Showreel starts nearly visible so image pixels never pop in blank */
+.reveal-soft {
+  opacity: 0.92;
+  transform: translate3d(0, 14px, 0);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-out;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-item.is-revealed,
+.reveal-soft.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.reveal-item.is-revealed.reveal-done,
+.reveal-soft.is-revealed.reveal-done {
+  transform: none;
+  transition: none;
+}
+
+/* Keep Visual Live-Edit Mode elements always visible */
+body.is-visual-edit-mode .reveal-item,
+body.is-visual-edit-mode .reveal-soft {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item,
+  .reveal-soft {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

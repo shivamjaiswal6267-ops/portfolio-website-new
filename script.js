@@ -908,6 +908,9 @@
 
     if (typeof window.hydrateDynamicSectionsFromSettings === 'function') {
       window.hydrateDynamicSectionsFromSettings(window.portfolioSettings);
+      if (typeof window.refreshRevealTargets === 'function') {
+        window.refreshRevealTargets();
+      }
     }
 
     Object.keys(settings).forEach(k => {
@@ -1394,7 +1397,7 @@
 
     function startAutoSlide() {
       stopAutoSlide();
-      if (!isCarouselInView) return;
+      if (!isCarouselInView || document.hidden) return;
       autoSlideTimer = setInterval(nextSlide, 3500);
       window._carouselAutoSlideTimer = autoSlideTimer;
     }
@@ -1507,6 +1510,20 @@
     carousel.addEventListener('touchstart', onTouchStart, { passive: true });
     carousel.addEventListener('touchend', onTouchEnd, { passive: true });
 
+    // Pause auto-slide when app/tab goes to background & snap cleanly on return (prevents mid-slide wakeup glitch)
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopAutoSlide();
+        if (isTransitioning) {
+          finishCarouselTransition();
+        }
+      } else {
+        updateCarousel(false);
+        startAutoSlide();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     updateCarousel(false);
     if ('IntersectionObserver' in window) {
       const targetSection = carousel.closest('.projects-section') || carousel;
@@ -1525,6 +1542,7 @@
     window._carouselController = {
       destroy: () => {
         stopAutoSlide();
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         if (carouselObserver) {
           carouselObserver.disconnect();
           carouselObserver = null;
@@ -4215,6 +4233,202 @@
     }
   }
 
+  // =========================================================================
+  // ONE-TIME SMOOTH SCROLL REVEAL & NUMBER COUNT-UP ENGINE
+  // GPU-only (transform + opacity), runs once per element, zero ongoing load
+  // =========================================================================
+  function initScrollRevealAndCounters() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    function markRevealed(el) {
+      if (!el || el.classList.contains('is-revealed')) return;
+      el.classList.add('is-revealed');
+      // Clean transition after animation ends so hover transitions work normally
+      const delayMs = parseInt(el.style.getPropertyValue('--reveal-delay') || '0', 10) || 0;
+      setTimeout(() => {
+        el.classList.add('reveal-done');
+        el.style.removeProperty('--reveal-delay');
+      }, 680 + delayMs);
+    }
+
+    function tagReveal(el, dirClass, delayMs, soft) {
+      if (!el || el.dataset.revealTagged) return;
+      el.dataset.revealTagged = '1';
+      el.classList.add(soft ? 'reveal-soft' : 'reveal-item', dirClass || 'reveal-up');
+      if (delayMs > 0) {
+        el.style.setProperty('--reveal-delay', `${delayMs}ms`);
+      }
+    }
+
+    // 1. Hero One-Time Staggered Entrance (triggers right as preloader lifts)
+    const heroSequence = [
+      { sel: '.greeting-badge', dir: 'reveal-up', delay: 0 },
+      { sel: '.hero-name', dir: 'reveal-up', delay: 70 },
+      { sel: '.hero-role-bar', dir: 'reveal-up', delay: 130 },
+      { sel: '.hero-subrole-badge', dir: 'reveal-up', delay: 180 },
+      { sel: '.hero-tagline', dir: 'reveal-up', delay: 230 },
+      { sel: '.hero-subtext', dir: 'reveal-up', delay: 270 },
+      { sel: '.hero-actions-row', dir: 'reveal-up', delay: 320 },
+      { sel: '#hero-gig-showcase', dir: 'reveal-up', delay: 120, soft: true },
+      { sel: '.social-bar', dir: 'reveal-up', delay: 380 },
+      { sel: '#hero-pricing-widget', dir: 'reveal-right', delay: 280 }
+    ];
+
+    const heroEls = [];
+    heroSequence.forEach(({ sel, dir, delay, soft }) => {
+      const el = document.querySelector(sel);
+      if (el) {
+        tagReveal(el, dir, delay, soft);
+        heroEls.push(el);
+      }
+    });
+
+    function runHeroEntrance() {
+      requestAnimationFrame(() => {
+        heroEls.forEach(markRevealed);
+      });
+    }
+
+    // Start hero entrance right when preloader fades out (or max 900ms failsafe)
+    let heroTriggered = false;
+    const triggerHeroOnce = () => {
+      if (heroTriggered) return;
+      heroTriggered = true;
+      runHeroEntrance();
+    };
+    const preloaderEl = document.getElementById('preloader');
+    if (!preloaderEl || preloaderEl.classList.contains('loaded')) {
+      setTimeout(triggerHeroOnce, 60);
+    } else {
+      const pObserver = new MutationObserver(() => {
+        if (preloaderEl.classList.contains('loaded')) {
+          pObserver.disconnect();
+          setTimeout(triggerHeroOnce, 120);
+        }
+      });
+      pObserver.observe(preloaderEl, { attributes: true, attributeFilter: ['class'] });
+      setTimeout(() => {
+        pObserver.disconnect();
+        triggerHeroOnce();
+      }, 950);
+    }
+
+    // 2. Smooth One-Time Number Count-Up (works with 321K+, 118M+, 4+, 100%, decimals, etc.)
+    function animateStatCounter(el) {
+      if (!el || el.dataset.counted || document.body.classList.contains('is-visual-edit-mode')) return;
+      const originalText = (el.textContent || '').trim();
+      const match = originalText.match(/^([^\d\-]*)(\d+(?:\.\d+)?)(.*)$/);
+      if (!match) return;
+
+      el.dataset.counted = '1';
+      const prefix = match[1];
+      const targetNum = parseFloat(match[2]);
+      const suffix = match[3];
+      const decimals = (match[2].split('.')[1] || '').length;
+      const duration = 1100;
+      const startTime = performance.now();
+
+      function step(now) {
+        if (document.body.classList.contains('is-visual-edit-mode')) {
+          el.textContent = originalText;
+          return;
+        }
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = targetNum * eased;
+        const formatted = decimals > 0 ? current.toFixed(decimals) : Math.round(current).toString();
+        el.textContent = `${prefix}${formatted}${suffix}`;
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.textContent = originalText;
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // 3. Scroll-Triggered One-Time Section & Card Reveals (Noxfolio-style, carousel untouched!)
+    let revealObserver = null;
+
+    function observeEl(el) {
+      if (!el || el.classList.contains('is-revealed')) return;
+      if (revealObserver) {
+        revealObserver.observe(el);
+      } else {
+        markRevealed(el);
+        el.querySelectorAll('.stat-val').forEach(animateStatCounter);
+      }
+    }
+
+    if ('IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          revealObserver.unobserve(el);
+          markRevealed(el);
+          if (el.classList.contains('stat-item')) {
+            const valEl = el.querySelector('.stat-val');
+            if (valEl) animateStatCounter(valEl);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+    }
+
+    function collectAndObserveTargets() {
+      document.querySelectorAll('#main-content .section-header').forEach(el => {
+        tagReveal(el, 'reveal-up', 0);
+        observeEl(el);
+      });
+
+      document.querySelectorAll('#services .service-card').forEach((el, i) => {
+        tagReveal(el, 'reveal-up', Math.min(i, 5) * 65);
+        observeEl(el);
+      });
+
+      document.querySelectorAll('#skills .tech-card').forEach((el, i) => {
+        tagReveal(el, 'reveal-up', Math.min(i, 7) * 45);
+        observeEl(el);
+      });
+
+      document.querySelectorAll('#stats .stat-item').forEach((el, i) => {
+        tagReveal(el, 'reveal-up', Math.min(i, 5) * 65);
+        observeEl(el);
+      });
+
+      const aboutLeft = document.querySelector('#about .about-left');
+      if (aboutLeft) {
+        tagReveal(aboutLeft, 'reveal-left', 0);
+        observeEl(aboutLeft);
+      }
+      document.querySelectorAll('#about .info-card').forEach((el, i) => {
+        tagReveal(el, 'reveal-right', Math.min(i, 5) * 55);
+        observeEl(el);
+      });
+
+      const contactInfo = document.querySelector('#contact .contact-info');
+      if (contactInfo) {
+        tagReveal(contactInfo, 'reveal-left', 0);
+        observeEl(contactInfo);
+      }
+      const contactFormBox = document.querySelector('#contact .contact-form-box');
+      if (contactFormBox) {
+        tagReveal(contactFormBox, 'reveal-right', 90);
+        observeEl(contactFormBox);
+      }
+
+      document.querySelectorAll('.footer-grid > *').forEach((el, i) => {
+        tagReveal(el, 'reveal-up', i * 70);
+        observeEl(el);
+      });
+    }
+
+    window.refreshRevealTargets = collectAndObserveTargets;
+    collectAndObserveTargets();
+  }
+
   let setupExecuted = false;
   function setupFeatures() {
     if (setupExecuted) return;
@@ -4229,6 +4443,7 @@
     initExperienceModal();
     initPricingSystem();
     initAdminDevMode();
+    initScrollRevealAndCounters();
     loadAndRenderProjectsData();
   }
   document.addEventListener('DOMContentLoaded', setupFeatures);
