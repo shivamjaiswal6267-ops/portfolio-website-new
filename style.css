@@ -2352,6 +2352,7 @@ body {
     left: 50% !important;
     transform: translate(-50%, -50%) !important;
     height: 55vh !important;
+    height: 55lvh !important;
     max-width: 90vw !important;
     object-position: top center !important;
     opacity: 0.55 !important;
@@ -2457,6 +2458,7 @@ body {
     left: 50% !important;
     transform: translate(-50%, -50%) !important;
     height: 48vh !important;
+    height: 48lvh !important;
     max-width: 95vw !important;
     object-position: top center !important;
     opacity: 0.45 !important;
@@ -3199,10 +3201,28 @@ body {
     opacity: 1 !important;
   }
 
+  /* Drop duplicate full-screen gradient on body (fixed stage already paints it) */
+  body {
+    background-image: none !important;
+  }
+
+  .hero-section {
+    overflow: hidden;
+    overflow: clip !important;
+  }
+
+  /* Crisp, GPU-free active card highlight on mobile (no black-tile shadow eviction on 120Hz OLED) */
+  .carousel-card.pos-active {
+    border: 2px solid var(--orange-primary) !important;
+    box-shadow: none !important;
+    transform: scale(1.02) !important;
+    opacity: 1 !important;
+  }
+
   .carousel-card.pos-inactive,
   .carousel-card.pos-inactive:hover {
     filter: none !important;
-    border-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
     box-shadow: none !important;
     transform: scale(0.95) !important;
     opacity: 0.62 !important;
@@ -3215,16 +3235,16 @@ body {
   }
 
   .hero-pricing-widget.locked {
-    border: 1.5px solid rgba(249, 115, 22, 0.5) !important;
-    box-shadow: 0 0 20px rgba(249, 115, 22, 0.25), 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+    border: 1.5px solid rgba(249, 115, 22, 0.6) !important;
+    box-shadow: none !important;
   }
 
   .hero-pricing-widget.unlocked {
-    border: 1.5px solid rgba(16, 185, 129, 0.6) !important;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.3), 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.7) !important;
+    box-shadow: none !important;
   }
 
-  /* Disable heavy GPU blur/drop-shadow/backdrop-filter on mobile to prevent black compositor tile flashes */
+  /* Eliminate ALL remaining GPU filters/drop-shadows/backdrop-filters on mobile */
   .layer-bg {
     filter: none !important;
     inset: 0 !important;
@@ -3233,11 +3253,17 @@ body {
   }
 
   .hero-bg-img {
-    filter: brightness(0.75) contrast(1.06) !important;
+    filter: none !important;
     transform: none !important;
   }
 
-  .hero-face-img {
+  /* Pure CSS dark tint replaces full-screen filter: brightness/contrast */
+  .hero-bg-vignette {
+    background: linear-gradient(to bottom, rgba(7, 7, 9, 0.55) 0%, rgba(7, 7, 9, 0.30) 35%, rgba(7, 7, 9, 0.35) 70%, rgba(7, 7, 9, 0.72) 100%) !important;
+  }
+
+  .hero-face-img,
+  .pricing-widget-lock-icon {
     filter: none !important;
     will-change: auto !important;
   }
@@ -3255,7 +3281,10 @@ body {
   .tech-card,
   .info-card,
   .hero-pricing-widget,
-  .hero-gig-showcase {
+  .hero-gig-showcase,
+  .contact-form-box,
+  .footer,
+  .pricing-toast-content {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -3267,6 +3296,10 @@ body {
   .hero-pricing-widget,
   .hero-gig-showcase {
     background: #121216 !important;
+  }
+
+  .footer {
+    background: rgba(7, 7, 9, 0.92) !important;
   }
 
   .carousel-arrow {
@@ -3287,16 +3320,13 @@ body {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Ensure hero left/right columns and background portrait do not overlap into conflicting clipping layers */
-  .hero-split-layout {
-    isolation: isolate;
-  }
-
+  /* Keep hero columns clean without extra isolated stacking layers that cause black tile flashes */
+  .hero-split-layout,
   .hero-left-col,
   .hero-right-col {
     position: relative;
     z-index: 5;
-    isolation: isolate;
+    isolation: auto !important;
   }
 }
 

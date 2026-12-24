@@ -1388,8 +1388,13 @@
       updateCarousel(true);
     }
 
+    // Pause auto-slide when off-screen so it never steals GPU frames while scrolling Hero/Showreel/Pricing
+    let isCarouselInView = true;
+    let carouselObserver = null;
+
     function startAutoSlide() {
       stopAutoSlide();
+      if (!isCarouselInView) return;
       autoSlideTimer = setInterval(nextSlide, 3500);
       window._carouselAutoSlideTimer = autoSlideTimer;
     }
@@ -1461,8 +1466,11 @@
       parentContainer.addEventListener('mouseleave', onMouseLeave);
     }
 
-    // Window resize — invalidate cached dimensions before recalculating
+    // Ignore vertical-only resize events (Android Chrome address bar hide/show during scroll!)
+    let lastViewportWidth = window.innerWidth;
     const onResize = () => {
+      if (window.innerWidth === lastViewportWidth) return;
+      lastViewportWidth = window.innerWidth;
       measureCarousel();
       updateCarousel(false);
     };
@@ -1500,12 +1508,27 @@
     carousel.addEventListener('touchend', onTouchEnd, { passive: true });
 
     updateCarousel(false);
-    startAutoSlide();
+    if ('IntersectionObserver' in window) {
+      const targetSection = carousel.closest('.projects-section') || carousel;
+      carouselObserver = new IntersectionObserver((entries) => {
+        const visible = entries.some(entry => entry.isIntersecting);
+        isCarouselInView = visible;
+        if (visible) startAutoSlide();
+        else stopAutoSlide();
+      }, { threshold: 0.05 });
+      carouselObserver.observe(targetSection);
+    } else {
+      startAutoSlide();
+    }
 
     // Store cleanup controller for future re-render calls
     window._carouselController = {
       destroy: () => {
         stopAutoSlide();
+        if (carouselObserver) {
+          carouselObserver.disconnect();
+          carouselObserver = null;
+        }
         clearTimeout(transitionTimeout);
         carousel.ontransitionend = null;
         if (parentContainer) {
