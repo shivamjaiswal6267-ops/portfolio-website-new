@@ -1196,6 +1196,11 @@ body {
   display: none !important;
 }
 
+.projects-carousel.is-snapping,
+.projects-carousel.is-snapping .carousel-card {
+  transition: none !important;
+}
+
 .carousel-card {
   flex: 0 0 340px;
   width: 340px;
@@ -1207,9 +1212,9 @@ body {
   background: rgba(10, 10, 15, 0.88);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
-  transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
   cursor: pointer;
   user-select: none;
   display: flex;
@@ -3180,14 +3185,16 @@ body {
     transform: translate3d(0, 0, 0);
   }
 
-  /* Animate ONLY GPU-safe transform & opacity on cards (no mid-slide box-shadow/filter repaint flicker) */
+  /* Animate ONLY GPU-composited transform & opacity in lockstep with the 0.5s track slide */
   .carousel-card {
-    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    box-shadow: none !important;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease !important;
   }
 
   .carousel-card.pos-active {
-    border: 1.5px solid var(--orange-primary) !important;
-    box-shadow: 0 12px 30px rgba(255, 69, 0, 0.3), 0 0 16px rgba(255, 69, 0, 0.2) !important;
+    border-color: var(--orange-primary) !important;
+    box-shadow: 0 0 14px rgba(255, 69, 0, 0.3) !important;
     transform: scale(1.02) !important;
     opacity: 1 !important;
   }
@@ -3195,7 +3202,8 @@ body {
   .carousel-card.pos-inactive,
   .carousel-card.pos-inactive:hover {
     filter: none !important;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
     transform: scale(0.95) !important;
     opacity: 0.62 !important;
   }

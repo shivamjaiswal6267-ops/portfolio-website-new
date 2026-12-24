@@ -1280,30 +1280,45 @@
     const nextBtn = document.getElementById('carousel-next');
     const dotsContainer = document.getElementById('carousel-dots');
 
-    function updateCarousel(withTransition = true) {
+    let cachedCardWidth = 0;
+    let cachedContainerWidth = 0;
+    let cachedGap = 0;
+
+    function measureCarousel() {
       const firstCard = allCards[0];
       const trackContainer = carousel.parentElement;
-      const containerWidth = (trackContainer && trackContainer.offsetWidth > 0) ? trackContainer.offsetWidth : window.innerWidth;
       const defaultWidth = isMobile ? Math.floor(window.innerWidth * 0.82) : 340;
-      const cardWidth = (firstCard && firstCard.offsetWidth > 0) ? firstCard.offsetWidth : defaultWidth;
+      cachedContainerWidth = (trackContainer && trackContainer.offsetWidth > 0) ? trackContainer.offsetWidth : window.innerWidth;
+      cachedCardWidth = (firstCard && firstCard.offsetWidth > 0) ? firstCard.offsetWidth : defaultWidth;
       const computedGap = parseFloat(window.getComputedStyle(carousel).columnGap || window.getComputedStyle(carousel).gap);
-      const gap = Number.isFinite(computedGap) ? computedGap : (isMobile ? 16 : 24);
-      const step = cardWidth + gap;
+      cachedGap = Number.isFinite(computedGap) ? computedGap : (isMobile ? 16 : 24);
+    }
+
+    function updateCarousel(withTransition = true) {
+      if (!cachedCardWidth || !cachedContainerWidth) {
+        measureCarousel();
+      }
+      const cardWidth = cachedCardWidth;
+      const containerWidth = cachedContainerWidth;
+      const step = cardWidth + cachedGap;
 
       const trackIndex = N + virtualIndex;
       // Exact integer pixel offset stops subpixel shimmer/flicker while sliding on mobile GPUs
       const offsetX = Math.round(containerWidth / 2 - cardWidth / 2 - trackIndex * step);
 
       if (withTransition) {
-        carousel.style.transition = 'transform 0.55s cubic-bezier(0.25, 1, 0.5, 1)';
+        carousel.classList.remove('is-snapping');
+        carousel.style.transition = 'transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)';
         isTransitioning = true;
 
         clearTimeout(transitionTimeout);
-        // Safety timeout so isTransitioning is NEVER permanently stuck
+        // Safety timeout slightly longer than 500ms slide so it never cuts motion short
         transitionTimeout = setTimeout(() => {
-          handleTransitionEnd();
-        }, 580);
+          finishCarouselTransition();
+        }, 600);
       } else {
+        // Freeze BOTH track and card transitions during invisible clone -> real card wrap (zero pop-up!)
+        carousel.classList.add('is-snapping');
         carousel.style.transition = 'none';
         isTransitioning = false;
         clearTimeout(transitionTimeout);
@@ -1321,17 +1336,24 @@
         card.classList.toggle('pos-inactive', !isActive);
       });
 
+      if (!withTransition) {
+        // Commit the snapped frame immediately before re-enabling transitions on next frame
+        void carousel.offsetWidth;
+        requestAnimationFrame(() => {
+          carousel.classList.remove('is-snapping');
+        });
+      }
+
       // Update dots
       if (dotsContainer) {
         const dots = dotsContainer.getElementsByClassName('dot');
         Array.from(dots).forEach((dot, idx) => {
-          if (idx === realIndex) dot.classList.add('active');
-          else dot.classList.remove('active');
+          dot.classList.toggle('active', idx === realIndex);
         });
       }
     }
 
-    function handleTransitionEnd() {
+    function finishCarouselTransition() {
       if (!isTransitioning) return;
       isTransitioning = false;
       clearTimeout(transitionTimeout);
@@ -1343,6 +1365,12 @@
         virtualIndex = ((virtualIndex % N) + N) % N;
         updateCarousel(false);
       }
+    }
+
+    function handleTransitionEnd(e) {
+      // Ignore bubbled transitionend events from child cards (prevents early cut-off & loop pop-up!)
+      if (e && (e.target !== carousel || e.propertyName !== 'transform')) return;
+      finishCarouselTransition();
     }
 
     // Direct assignment prevents multiple or stale closures on transitionend
@@ -1433,8 +1461,11 @@
       parentContainer.addEventListener('mouseleave', onMouseLeave);
     }
 
-    // Window resize
-    const onResize = () => updateCarousel(false);
+    // Window resize — invalidate cached dimensions before recalculating
+    const onResize = () => {
+      measureCarousel();
+      updateCarousel(false);
+    };
     window.addEventListener('resize', onResize, { passive: true });
 
     // Touch Swipe Gesture Engine (Smooth Mobile Touch Carousel)
