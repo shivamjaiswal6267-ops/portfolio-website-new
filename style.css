@@ -1210,8 +1210,6 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
   transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   cursor: pointer;
   user-select: none;
   display: flex;
@@ -1437,8 +1435,6 @@ body {
   height: 100%;
   object-fit: cover;
   display: block;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   transition: transform 0.5s ease;
 }
 
@@ -2249,7 +2245,8 @@ select.form-input option[disabled] {
    -------------------------------------------------------------------------- */
 html,
 body {
-  overflow-x: hidden !important;
+  overflow-x: hidden;
+  overflow-x: clip !important;
   max-width: 100vw !important;
   width: 100% !important;
   box-sizing: border-box !important;
@@ -2270,7 +2267,8 @@ body {
 .stats-section,
 .contact-section,
 .footer {
-  overflow-x: hidden !important;
+  overflow-x: hidden;
+  overflow-x: clip !important;
   width: 100% !important;
   max-width: 100vw !important;
 }
@@ -3149,6 +3147,13 @@ body {
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
 
+  /* Keep dark navbar look sleek & rock-solid on mobile scroll (no blink or text bleed) */
+  .navbar {
+    background: rgba(7, 7, 9, 0.96) !important;
+    z-index: 1000 !important;
+    transform: translate3d(0, 0, 0);
+  }
+
   /* Disable continuous GPU repaint animations for Pricing Widget, Neon Watch Button & Hero CTA sweep */
   .hero-pricing-widget,
   .hero-pricing-widget.locked,
@@ -3162,40 +3167,37 @@ body {
     display: none !important;
   }
 
-  /* Eliminate Android Chrome GPU tile dropouts & horizontal slicing on Carousel over fixed background */
-  .fixed-parallax-stage {
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    transform: translateZ(0);
-  }
-
-  .projects-section,
-  .carousel-wrapper {
-    isolation: isolate;
-  }
-
+  /* Remove ONLY the unstable live mask-image on mobile; keep side-card fade + active zoom + orange glow */
   .projects-carousel-track-container {
     mask-image: none !important;
     -webkit-mask-image: none !important;
+    overflow: hidden !important;
   }
 
   .projects-carousel {
-    will-change: auto !important;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
+    gap: 16px !important;
+    will-change: transform !important;
+    transform: translate3d(0, 0, 0);
   }
 
-  .carousel-card,
-  .carousel-card.pos-active,
+  /* Animate ONLY GPU-safe transform & opacity on cards (no mid-slide box-shadow/filter repaint flicker) */
+  .carousel-card {
+    transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease !important;
+  }
+
+  .carousel-card.pos-active {
+    border: 1.5px solid var(--orange-primary) !important;
+    box-shadow: 0 12px 30px rgba(255, 69, 0, 0.3), 0 0 16px rgba(255, 69, 0, 0.2) !important;
+    transform: scale(1.02) !important;
+    opacity: 1 !important;
+  }
+
   .carousel-card.pos-inactive,
   .carousel-card.pos-inactive:hover {
     filter: none !important;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-  }
-
-  .carousel-card.pos-inactive {
-    opacity: 0.78 !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4) !important;
+    transform: scale(0.95) !important;
+    opacity: 0.62 !important;
   }
 
   .project-thumb.is-vertical-thumb .project-thumb-blur-bg {

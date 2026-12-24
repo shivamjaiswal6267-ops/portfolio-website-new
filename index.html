@@ -19,7 +19,7 @@
   <link rel="preload" as="image" href="images/hero-face.webp" fetchpriority="high">
   <link rel="preload" as="image" href="images/gig-showreel.webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="style.css?v=6.8">
+  <link rel="stylesheet" href="style.css?v=7.0">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LH2MZ0TRB6"></script>
   <script>
@@ -72,33 +72,33 @@
     <canvas id="hero-particles-canvas" class="parallax-layer layer-particles"></canvas>
   </div>
 
+  <!-- Navigation Bar (Direct child of body so position: fixed stays rock-solid on mobile scroll) -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="#" class="brand-logo">
+        <span class="logo-icon">▲</span>
+        SHIVAM<span class="text-orange">JAISWAL</span>
+      </a>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="#home" class="active">HOME</a></li>
+          <li><a href="#projects">PROJECTS</a></li>
+          <li><a href="#services">SERVICES</a></li>
+          <li><a href="#skills">SKILLS</a></li>
+          <li><a href="#stats">STATS</a></li>
+          <li><a href="#about">ABOUT</a></li>
+          <li><a href="#contact">CONTACT</a></li>
+        </ul>
+        <a href="#contact" class="btn-primary">
+          LET'S TALK
+          <span class="btn-icon">🚀</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
   <!-- Main Scrollable Content Layer -->
   <main id="main-content">
-    
-    <!-- Navigation Bar -->
-    <nav class="navbar">
-      <div class="nav-container">
-        <a href="#" class="brand-logo">
-          <span class="logo-icon">▲</span>
-          SHIVAM<span class="text-orange">JAISWAL</span>
-        </a>
-        <div class="nav-right">
-          <ul class="nav-links">
-            <li><a href="#home" class="active">HOME</a></li>
-            <li><a href="#projects">PROJECTS</a></li>
-            <li><a href="#services">SERVICES</a></li>
-            <li><a href="#skills">SKILLS</a></li>
-            <li><a href="#stats">STATS</a></li>
-            <li><a href="#about">ABOUT</a></li>
-            <li><a href="#contact">CONTACT</a></li>
-          </ul>
-          <a href="#contact" class="btn-primary">
-            LET'S TALK
-            <span class="btn-icon">🚀</span>
-          </a>
-        </div>
-      </div>
-    </nav>
 
     <!-- 1. Hero Section -->
     <section class="hero-section" id="home">
@@ -1287,6 +1287,6 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=9.7"></script>
+  <script src="script.js?v=9.9"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // Unified 3D Parallax & Portfolio Renderer Engine — Shivam Jaiswal Portfolio
-(function() {
+(function () {
   // DOM Elements
   const preloader = document.getElementById('preloader');
   const progressBar = document.getElementById('progress-bar');
@@ -91,7 +91,7 @@
     if (progressBar) progressBar.style.width = '100%';
     if (progressText) progressText.textContent = '100%';
     if (progressDetail) progressDetail.textContent = 'Ready!';
-    
+
     setTimeout(() => {
       if (preloader) preloader.classList.add('loaded');
     }, 300);
@@ -312,7 +312,7 @@
     const contactForm = document.getElementById('contact-form');
     if (!contactForm) return;
 
-    contactForm.addEventListener('submit', function(e) {
+    contactForm.addEventListener('submit', function (e) {
       e.preventDefault();
 
       const nameInput = document.getElementById('contact-name');
@@ -752,7 +752,7 @@
   }
 
   // Auto-remove double-blur layer when a "Shorts"-tagged image is actually 16:9 landscape
-  window.syncThumbOrientation = function(imgEl) {
+  window.syncThumbOrientation = function (imgEl) {
     if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
     if (imgEl.naturalWidth >= imgEl.naturalHeight) {
       const thumbBox = imgEl.closest('.project-thumb');
@@ -1175,7 +1175,7 @@
       document.body.appendChild(cinemaModal);
     }
 
-    window.openCinemaPlayer = function(youtubeId) {
+    window.openCinemaPlayer = function (youtubeId) {
       if (!youtubeId) return;
       if (cinemaModal.parentElement !== document.body) {
         document.body.appendChild(cinemaModal);
@@ -1193,7 +1193,7 @@
       }
     };
 
-    window.closeCinemaPlayer = function() {
+    window.closeCinemaPlayer = function () {
       cinemaModal.classList.remove('active');
       cinemaIframe.src = '';
       unlockBodyScroll();
@@ -1282,12 +1282,17 @@
 
     function updateCarousel(withTransition = true) {
       const firstCard = allCards[0];
+      const trackContainer = carousel.parentElement;
+      const containerWidth = (trackContainer && trackContainer.offsetWidth > 0) ? trackContainer.offsetWidth : window.innerWidth;
       const defaultWidth = isMobile ? Math.floor(window.innerWidth * 0.82) : 340;
       const cardWidth = (firstCard && firstCard.offsetWidth > 0) ? firstCard.offsetWidth : defaultWidth;
-      const gap = isMobile ? 16 : 24;
+      const computedGap = parseFloat(window.getComputedStyle(carousel).columnGap || window.getComputedStyle(carousel).gap);
+      const gap = Number.isFinite(computedGap) ? computedGap : (isMobile ? 16 : 24);
       const step = cardWidth + gap;
 
       const trackIndex = N + virtualIndex;
+      // Exact integer pixel offset stops subpixel shimmer/flicker while sliding on mobile GPUs
+      const offsetX = Math.round(containerWidth / 2 - cardWidth / 2 - trackIndex * step);
 
       if (withTransition) {
         carousel.style.transition = 'transform 0.55s cubic-bezier(0.25, 1, 0.5, 1)';
@@ -1304,18 +1309,16 @@
         clearTimeout(transitionTimeout);
       }
 
-      // Center active card horizontally (translate3d for clean GPU compositing)
-      carousel.style.transform = `translate3d(calc(50% - ${cardWidth / 2}px - ${trackIndex * step}px), 0, 0)`;
+      // Center active card horizontally (exact integer translate3d for clean single-layer GPU slide)
+      carousel.style.transform = `translate3d(${offsetX}px, 0, 0)`;
 
       const realIndex = ((virtualIndex % N) + N) % N;
 
+      // Toggle classes only when changed so cards aren't needlessly re-styled every slide
       allCards.forEach((card, idx) => {
-        card.classList.remove('pos-active', 'pos-inactive');
-        if (idx === trackIndex) {
-          card.classList.add('pos-active');
-        } else {
-          card.classList.add('pos-inactive');
-        }
+        const isActive = idx === trackIndex;
+        card.classList.toggle('pos-active', isActive);
+        card.classList.toggle('pos-inactive', !isActive);
       });
 
       // Update dots
@@ -1512,13 +1515,13 @@
 
     if (!modal._modalEventsBound) {
       if (openBtn) {
-      openBtn.addEventListener('click', (e) => {
-        if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting], [data-edit-icon]')) {
-          return;
-        }
-        openModal();
-      });
-    }
+        openBtn.addEventListener('click', (e) => {
+          if (document.body.classList.contains('is-visual-edit-mode') && e.target.closest('[data-setting], [data-edit-icon]')) {
+            return;
+          }
+          openModal();
+        });
+      }
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
       // Close when clicking outside container
@@ -1776,7 +1779,7 @@
     }
 
     window.updatePricingWidgetUI = updatePricingWidgetUI;
-    window.markVideoAsWatched = function() {
+    window.markVideoAsWatched = function () {
       localStorage.setItem('hasWatchedVideo', 'true');
       updatePricingWidgetUI();
     };
@@ -1825,7 +1828,7 @@
 
     // Hero Pricing widget click handler
     if (pricingWidget) {
-      pricingWidget.onclick = function(e) {
+      pricingWidget.onclick = function (e) {
         if (document.body.classList.contains('is-visual-edit-mode')) {
           if (e.target.closest('[data-setting], [data-edit-icon]')) return;
           e.preventDefault();
@@ -1842,7 +1845,7 @@
         }
       };
 
-      pricingWidget.onkeydown = function(e) {
+      pricingWidget.onkeydown = function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (isUnlocked()) {
@@ -2238,7 +2241,7 @@
         range.collapse(false);
         sel.removeAllRanges();
         sel.addRange(range);
-      } catch (_) {}
+      } catch (_) { }
     }
 
     const CURATED_ICONS = [
@@ -2770,7 +2773,7 @@
       syncDynamicJsonIntoSettings();
     }
 
-    window.hydrateDynamicSectionsFromSettings = function(settings) {
+    window.hydrateDynamicSectionsFromSettings = function (settings) {
       seedDefaultsFromDom();
       const tryParse = (jsonStr) => {
         if (!jsonStr || typeof jsonStr !== 'string') return null;
