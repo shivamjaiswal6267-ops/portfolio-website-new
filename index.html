@@ -34,7 +34,7 @@
   <link rel="preload" as="image" href="images/hero-face.webp" fetchpriority="high">
   <link rel="preload" as="image" href="images/gig-showreel.webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="style.css?v=7.8">
+  <link rel="stylesheet" href="style.css?v=7.9">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LH2MZ0TRB6"></script>
   <script>
@@ -1284,7 +1284,13 @@ function craftHighConvertingAds() {
         <!-- Category 3: Tools & Software I Master -->
         <div class="admin-card-box">
           <h4 class="admin-box-title">🛠️ Tools &amp; Software I Master — Preset Logo or Image Upload</h4>
-          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Pick from <strong>46 built-in PC, 3D, Design, Audio, AI &amp; Mobile app logos</strong> (with live preview!) OR upload/paste custom icon (<span class="ve-size-hint">128×128 px PNG/SVG</span>).</p>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">Pick from <strong>68 built-in Video, 3D, VFX, Photo, Audio, AI &amp; Mobile app logos</strong> (with live preview!) OR upload/paste custom icon (<span class="ve-size-hint">128×128 px PNG/SVG</span>).</p>
+          <div class="vm-search-bar">
+            <span class="vm-search-icon" aria-hidden="true">🔎</span>
+            <input type="text" id="vm-tech-search" class="form-input vm-search-input" placeholder="Search software or category (e.g. Topaz, Claude, 3D, Audio, Mobile...)" autocomplete="off">
+            <span id="vm-tech-search-count" class="vm-search-count">68 logos</span>
+            <button type="button" id="vm-tech-search-clear" class="vm-search-clear" title="Clear search" style="display: none;">×</button>
+          </div>
           <div id="vm-tech-logos-list" class="vm-category-rows"></div>
         </div>
 
@@ -1302,6 +1308,6 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=10.7"></script>
+  <script src="script.js?v=10.8"></script>
 </body>
 </html>

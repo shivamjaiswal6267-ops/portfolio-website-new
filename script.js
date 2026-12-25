@@ -2285,10 +2285,42 @@
       inshot: { label: 'InShot', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e11d48"/><rect x="6" y="6" width="12" height="12" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/></svg>' },
       kinemaster: { label: 'KineMaster', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#dc2626"/><text x="12" y="16" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="900" font-family="sans-serif">K</text><circle cx="12" cy="5.2" r="1.1" fill="#fff"/></svg>' },
       nodevideo: { label: 'Node Video', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0c1222" stroke="#38bdf8" stroke-width="1.3"/><circle cx="7.5" cy="12" r="2" fill="#38bdf8"/><circle cx="16.5" cy="7.5" r="2" fill="#a855f7"/><circle cx="16.5" cy="16.5" r="2" fill="#22c55e"/><path d="M9.5 11.2l5-2.8M9.5 12.8l5 2.8" stroke="#94a3b8" stroke-width="1.6"/></svg>' },
-      powerdirector: { label: 'PowerDirector', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1d4ed8"/><polygon points="9,7 17.5,12 9,17" fill="#fff"/><polygon points="9,7 13,9.4 9,12" fill="#93c5fd"/></svg>' },
+      powerdirector: { label: 'CyberLink PowerDirector', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1d4ed8"/><polygon points="9,7 17.5,12 9,17" fill="#fff"/><polygon points="9,7 13,9.4 9,12" fill="#93c5fd"/></svg>' },
       filmoramobile: { label: 'Filmora Mobile', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#083344"/><path d="M7.5 6.5l5.5 5.5-5.5 5.5" stroke="#22d3ee" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 11l4 4-4 2.5" stroke="#34d399" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
       premiererush: { label: 'Premiere Rush (Ru)', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#60a5fa" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#60a5fa" font-size="10.2" font-weight="800" font-family="sans-serif">Ru</text></svg>' },
-      lumafusion: { label: 'LumaFusion', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/><rect x="5.5" y="7" width="8" height="3.2" rx="1.6" fill="#f97316"/><rect x="8.5" y="11" width="10" height="3.2" rx="1.6" fill="#38bdf8"/><rect x="5.5" y="15" width="7" height="2.6" rx="1.3" fill="#a855f7"/></svg>' }
+      lumafusion: { label: 'LumaFusion', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/><rect x="5.5" y="7" width="8" height="3.2" rx="1.6" fill="#f97316"/><rect x="8.5" y="11" width="10" height="3.2" rx="1.6" fill="#38bdf8"/><rect x="5.5" y="15" width="7" height="2.6" rx="1.3" fill="#a855f7"/></svg>' },
+
+      // --- Added Pro Video & VFX Software (5) ---
+      flame: { label: 'Autodesk Flame', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1c120e" stroke="#f97316" stroke-width="1.3"/><path d="M12.2 4.8c2.6 3 4.8 5.2 4.8 8.6a5 5 0 0 1-10 0c0-2.1 1.2-3.9 2.4-5.2.1 1.4.8 2.2 1.6 2.5-.2-2 .3-4.1 1.2-5.9z" fill="#f97316"/><path d="M12 11.4c1.3 1.4 2.2 2.4 2.2 4a2.2 2.2 0 0 1-4.4 0c0-1.1.9-2.5 2.2-4z" fill="#fde047"/></svg>' },
+      mochapro: { label: 'Boris FX Mocha Pro', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.3"/><polygon points="12,5.5 18.5,12 12,18.5 5.5,12" fill="none" stroke="#38bdf8" stroke-width="1.8"/><circle cx="12" cy="5.5" r="1.4" fill="#f97316"/><circle cx="18.5" cy="12" r="1.4" fill="#f97316"/><circle cx="12" cy="18.5" r="1.4" fill="#f97316"/><circle cx="5.5" cy="12" r="1.4" fill="#f97316"/><circle cx="12" cy="12" r="1.8" fill="#fff"/></svg>' },
+      kdenlive: { label: 'Kdenlive', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18222f"/><path d="M4.5 9h5.5M3.5 12h6.5M5.5 15h4.5" stroke="#83b9f5" stroke-width="2" stroke-linecap="round"/><path d="M12.5 5.5v13" stroke="#f38577" stroke-width="1.8"/><polygon points="10.8,5.5 14.2,5.5 12.5,8" fill="#f38577"/><polygon points="14.5,8.5 20,12 14.5,15.5" fill="#527eb2"/></svg>' },
+      shotcut: { label: 'Shotcut', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#115c77"/><rect x="5" y="5.5" width="4.5" height="13" rx="1.5" fill="#0d3f52" stroke="#e24a51" stroke-width="1.2"/><rect x="11.5" y="5.5" width="7.5" height="13" rx="1.5" fill="#17789a" stroke="#fff" stroke-width="1.2"/></svg>' },
+      clipchamp: { label: 'Microsoft Clipchamp', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#665dc3"/><path d="M6.5 9.2l11-2.5v10.6l-11-2.5z" fill="#cf8bf8" fill-opacity="0.9"/><polygon points="10.2,9.2 15.2,12 10.2,14.8" fill="#fff"/></svg>' },
+
+      // --- Added Pro 3D & Sculpting Software (4) ---
+      max3ds: { label: 'Autodesk 3ds Max', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" fill="#0d9488"/><polygon points="12,3 20,7.5 12,12 4,7.5" fill="#2dd4bf"/><polygon points="12,12 20,7.5 20,16.5 12,21" fill="#115e59"/><text x="12" y="15.2" text-anchor="middle" fill="#fff" font-size="8.2" font-weight="900" font-family="sans-serif">3D</text></svg>' },
+      zbrush: { label: 'Maxon ZBrush', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#f8fafc"/><circle cx="12" cy="6.2" r="1.8" fill="#0f172a"/><path d="M6.5 9.5h11c-2.5 3.6-6.2 6.2-10.2 8.2h10.7" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      substance3d: { label: 'Adobe Substance 3D Painter', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1c1917" stroke="#f97316" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#fb923c" font-size="10.2" font-weight="800" font-family="sans-serif">SP</text></svg>' },
+      marvelous: { label: 'Marvelous Designer', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#121214" stroke="#94a3b8" stroke-width="1.2"/><path d="M5.5 15c2-6 5-6 6.5 0s4.5 6 6.5 0" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M5.5 9c2 6 5 6 6.5 0s4.5-6 6.5 0" stroke="#64748b" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>' },
+
+      // --- Added Pro Photo Editing Software (5) ---
+      captureone: { label: 'Capture One', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#111111" stroke="#86341b" stroke-width="1.5"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#fff" stroke-width="2"/><text x="12" y="14.7" text-anchor="middle" fill="#fff" font-size="7.2" font-weight="800" font-family="sans-serif">C1</text></svg>' },
+      affinityphoto: { label: 'Affinity Photo', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#6d28d9"/><polygon points="12,5 18.5,17 5.5,17" fill="#d946ef" fill-opacity="0.88"/><polygon points="12,9.5 16,17 8,17" fill="#2e1065"/></svg>' },
+      dxophotolab: { label: 'DxO PhotoLab', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f172a" stroke="#fff" stroke-width="1.3"/><text x="12" y="15.3" text-anchor="middle" fill="#fff" font-size="8.4" font-weight="900" font-family="sans-serif">DxO</text></svg>' },
+      topazphotoai: { label: 'Topaz Photo AI', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#082f49" stroke="#38bdf8" stroke-width="1.4"/><polygon points="12,5 18.5,12 12,19 5.5,12" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="1.7"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg>' },
+      gimp: { label: 'GIMP', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#3b3228" stroke="#f9cd9d" stroke-width="1.3"/><ellipse cx="11.5" cy="13" rx="6.5" ry="4.5" fill="#9a8b78"/><circle cx="9.2" cy="12" r="1.4" fill="#fff"/><circle cx="12.6" cy="11.8" r="1.6" fill="#fff"/><circle cx="9.5" cy="12" r="0.7" fill="#0e2426"/><circle cx="12.9" cy="11.8" r="0.8" fill="#0e2426"/><path d="M15 15l4 3" stroke="#f9cd9d" stroke-width="2" stroke-linecap="round"/></svg>' },
+
+      // --- Added Pro Audio Software (2) ---
+      protools: { label: 'Avid Pro Tools', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b" stroke="#a78bfa" stroke-width="1.4"/><path d="M6.5 14v-4M9.5 16.5v-9M12.5 15v-6M15.5 17v-10M18 13.5v-3" stroke="#c4b5fd" stroke-width="1.9" stroke-linecap="round"/></svg>' },
+      izotoperx: { label: 'iZotope RX', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0c1524" stroke="#38bdf8" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#38bdf8" font-size="10.2" font-weight="900" font-family="sans-serif">RX</text></svg>' },
+
+      // --- Added Top AI Platforms (6) ---
+      chatgpt: { label: 'ChatGPT', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#10a37f"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-dasharray="5 3"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>' },
+      gemini: { label: 'Google Gemini', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f172a"/><path d="M12 4c0 5.2 2.8 8 8 8-5.2 0-8 2.8-8 8 0-5.2-2.8-8-8-8 5.2 0 8-2.8 8-8z" fill="#60a5fa"/></svg>' },
+      claude: { label: 'Claude', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#faf9f5"/><g stroke="#d97757" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5.8 8.5l12.4 7M18.2 8.5l-12.4 7"/></g><circle cx="12" cy="12" r="2" fill="#d97757"/></svg>' },
+      perplexity: { label: 'Perplexity AI', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f1b1d"/><g fill="none" stroke="#21808d" stroke-width="1.7" stroke-linejoin="round"><path d="M12 4.8v14.4"/><rect x="7.2" y="7.5" width="9.6" height="9"/><path d="M7.2 4.8L12 9.2l4.8-4.4M7.2 19.2L12 14.8l4.8 4.4"/></g></svg>' },
+      topazvideoai: { label: 'Topaz Video AI', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#052e16" stroke="#22d3ee" stroke-width="1.4"/><polygon points="9.5,7.2 17,12 9.5,16.8" fill="#22d3ee"/><circle cx="16.5" cy="7.5" r="1.8" fill="#fde047"/></svg>' },
+      magnific: { label: 'Magnific AI', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1e1b4b" stroke="#f472b6" stroke-width="1.4"/><circle cx="10.8" cy="10.8" r="4.4" fill="none" stroke="#fbbf24" stroke-width="2"/><path d="M14.2 14.2L18 18" stroke="#f472b6" stroke-width="2.3" stroke-linecap="round"/><path d="M10.8 8.2v5.2M8.2 10.8h5.2" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>' }
     };
 
     const CHAR_LIMITS = {
@@ -3282,13 +3314,19 @@
       return '<span class="vm-preview-txt">Aa</span>';
     }
 
-    function buildSoftwareGroupedOptions(selected) {
+    function buildSoftwareGroupedOptions(selected, query) {
+      const q = String(query || '').trim().toLowerCase();
       const groups = {};
+      let matchCount = 0;
       let html = `<option value="none" ${(!selected || selected === 'none') ? 'selected' : ''}>Text Badge Only</option>`;
       Object.keys(SOFTWARE_LOGO_PRESETS).forEach(k => {
         if (k === 'none') return;
         const item = SOFTWARE_LOGO_PRESETS[k];
         const g = item.group || 'Other';
+        const isMatch = !q || item.label.toLowerCase().includes(q) || g.toLowerCase().includes(q) || k.toLowerCase().includes(q);
+        // Always keep currently selected logo visible while filtering so user never loses selection
+        if (!isMatch && k !== selected) return;
+        if (isMatch) matchCount++;
         if (!groups[g]) groups[g] = [];
         groups[g].push({ key: k, label: item.label });
       });
@@ -3297,7 +3335,31 @@
           groups[gName].map(it => `<option value="${it.key}" ${selected === it.key ? 'selected' : ''}>${escapeHtml(it.label)}</option>`).join('') +
           `</optgroup>`;
       });
-      return html;
+      return { html, matchCount };
+    }
+
+    function applyTechDropdownSearch(query) {
+      const totalTools = Object.keys(SOFTWARE_LOGO_PRESETS).length - 1;
+      const countEl = document.getElementById('vm-tech-search-count');
+      const clearBtn = document.getElementById('vm-tech-search-clear');
+      let lastMatches = totalTools;
+
+      document.querySelectorAll('#vm-tech-logos-list .vm-tool-preset').forEach(sel => {
+        const currentVal = sel.value || 'none';
+        const { html, matchCount } = buildSoftwareGroupedOptions(currentVal, query);
+        sel.innerHTML = html;
+        sel.value = currentVal;
+        lastMatches = matchCount;
+      });
+
+      if (countEl) {
+        countEl.textContent = query && query.trim()
+          ? `${lastMatches} / ${totalTools} found`
+          : `${totalTools} logos`;
+      }
+      if (clearBtn) {
+        clearBtn.style.display = (query && query.trim()) ? 'inline-flex' : 'none';
+      }
     }
 
     function renderMediaModalSocialRows() {
@@ -3349,6 +3411,17 @@
       mediaModal.addEventListener('input', (e) => {
         if (e.target.closest('.vm-social-img')) refreshSocialRowPreview(e.target.closest('.vm-social-row'));
         if (e.target.closest('.vm-tool-logo-input')) refreshTechRowPreview(e.target.closest('.vm-tech-row'));
+        if (e.target.id === 'vm-tech-search') applyTechDropdownSearch(e.target.value);
+      });
+      mediaModal.addEventListener('click', (e) => {
+        if (e.target.closest('#vm-tech-search-clear')) {
+          const inp = document.getElementById('vm-tech-search');
+          if (inp) {
+            inp.value = '';
+            inp.focus();
+          }
+          applyTechDropdownSearch('');
+        }
       });
       mediaModal._previewBound = true;
     }
@@ -3373,12 +3446,14 @@
 
       const techLogosContainer = document.getElementById('vm-tech-logos-list');
       if (techLogosContainer && Array.isArray(window.portfolioTools)) {
+        const searchInp = document.getElementById('vm-tech-search');
+        if (searchInp) searchInp.value = '';
         techLogosContainer.innerHTML = window.portfolioTools.map((tool, idx) => `
           <div class="vm-tech-row" data-tech-row-idx="${idx}">
             <div class="vm-logo-preview" title="Live Logo Preview">${buildSoftwarePreviewInner(tool.presetLogo || 'none', tool.logoUrl)}</div>
             <span class="vm-tool-label">${escapeHtml(tool.name)}</span>
             <select class="form-input form-select vm-tool-preset" data-tool-idx="${idx}">
-              ${buildSoftwareGroupedOptions(tool.presetLogo || 'none')}
+              ${buildSoftwareGroupedOptions(tool.presetLogo || 'none', '').html}
             </select>
             <div class="ve-upload-wrap">
               <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Optional Custom Logo URL">
@@ -3386,6 +3461,7 @@
             </div>
           </div>
         `).join('');
+        applyTechDropdownSearch('');
       }
 
       const statsLogosEl = document.getElementById('vm-stats-logos-list');
