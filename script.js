@@ -3314,52 +3314,161 @@
       return '<span class="vm-preview-txt">Aa</span>';
     }
 
-    function buildSoftwareGroupedOptions(selected, query) {
+    function getSoftwareLabel(presetKey) {
+      const preset = SOFTWARE_LOGO_PRESETS[presetKey];
+      return (preset && preset.label) ? preset.label : 'Text Badge Only';
+    }
+
+    // Floating Searchable Logo Dropdown Popover (attached to body so modal scroll never clips it)
+    let presetPopover = document.getElementById('vm-preset-popover');
+    if (!presetPopover) {
+      presetPopover = document.createElement('div');
+      presetPopover.id = 'vm-preset-popover';
+      presetPopover.className = 'vm-preset-popover';
+      presetPopover.setAttribute('data-lenis-prevent', '');
+      presetPopover.innerHTML = `
+        <div class="vm-pop-search-wrap">
+          <span class="vm-pop-search-icon" aria-hidden="true">🔎</span>
+          <input type="text" id="vm-pop-search-input" class="form-input vm-pop-search-input" placeholder="Search logo (e.g. AE, PR, CapCut, AI...)" autocomplete="off">
+          <button type="button" id="vm-pop-search-clear" class="vm-pop-search-clear" title="Clear">×</button>
+        </div>
+        <div id="vm-pop-list" class="vm-pop-list" data-lenis-prevent></div>
+      `;
+      document.body.appendChild(presetPopover);
+      presetPopover.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
+    }
+
+    let activePresetRow = null;
+
+    function closePresetPopover() {
+      if (presetPopover) presetPopover.classList.remove('active');
+      if (activePresetRow) {
+        activePresetRow.querySelector('.vm-combo-btn')?.classList.remove('is-open');
+        activePresetRow = null;
+      }
+    }
+
+    function renderPresetPopoverList(query, selectedKey) {
+      const listEl = document.getElementById('vm-pop-list');
+      const clearBtn = document.getElementById('vm-pop-search-clear');
+      if (!listEl) return;
       const q = String(query || '').trim().toLowerCase();
+      if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
+
+      let html = '';
+      if (!q || 'text badge only none'.includes(q)) {
+        html += `<button type="button" class="vm-pop-option${selectedKey === 'none' ? ' is-selected' : ''}" data-pick-preset="none">
+          <span class="vm-pop-opt-icon"><span class="vm-preview-txt">Aa</span></span>
+          <span class="vm-pop-opt-label">Text Badge Only</span>
+        </button>`;
+      }
+
       const groups = {};
-      let matchCount = 0;
-      let html = `<option value="none" ${(!selected || selected === 'none') ? 'selected' : ''}>Text Badge Only</option>`;
       Object.keys(SOFTWARE_LOGO_PRESETS).forEach(k => {
         if (k === 'none') return;
         const item = SOFTWARE_LOGO_PRESETS[k];
         const g = item.group || 'Other';
-        const isMatch = !q || item.label.toLowerCase().includes(q) || g.toLowerCase().includes(q) || k.toLowerCase().includes(q);
-        // Always keep currently selected logo visible while filtering so user never loses selection
-        if (!isMatch && k !== selected) return;
-        if (isMatch) matchCount++;
+        if (q && !item.label.toLowerCase().includes(q) && !g.toLowerCase().includes(q) && !k.toLowerCase().includes(q)) {
+          return;
+        }
         if (!groups[g]) groups[g] = [];
-        groups[g].push({ key: k, label: item.label });
+        groups[g].push({ key: k, item });
       });
-      Object.keys(groups).forEach(gName => {
-        html += `<optgroup label="${escapeHtml(gName)}">` +
-          groups[gName].map(it => `<option value="${it.key}" ${selected === it.key ? 'selected' : ''}>${escapeHtml(it.label)}</option>`).join('') +
-          `</optgroup>`;
+
+      const groupNames = Object.keys(groups);
+      if (groupNames.length === 0 && !html) {
+        listEl.innerHTML = `<div class="vm-pop-empty">No logo found for "${escapeHtml(query)}"</div>`;
+        return;
+      }
+
+      groupNames.forEach(gName => {
+        html += `<div class="vm-pop-group-label">${escapeHtml(gName)}</div>`;
+        html += groups[gName].map(({ key, item }) => `
+          <button type="button" class="vm-pop-option${selectedKey === key ? ' is-selected' : ''}" data-pick-preset="${escapeHtml(key)}">
+            <span class="vm-pop-opt-icon">${item.svg}</span>
+            <span class="vm-pop-opt-label">${escapeHtml(item.label)}</span>
+          </button>
+        `).join('');
       });
-      return { html, matchCount };
+
+      listEl.innerHTML = html;
     }
 
-    function applyTechDropdownSearch(query) {
-      const totalTools = Object.keys(SOFTWARE_LOGO_PRESETS).length - 1;
-      const countEl = document.getElementById('vm-tech-search-count');
-      const clearBtn = document.getElementById('vm-tech-search-clear');
-      let lastMatches = totalTools;
+    function openPresetPopoverForRow(row, triggerBtn) {
+      if (!row || !triggerBtn || !presetPopover) return;
+      if (activePresetRow === row && presetPopover.classList.contains('active')) {
+        closePresetPopover();
+        return;
+      }
+      closePresetPopover();
+      activePresetRow = row;
+      triggerBtn.classList.add('is-open');
 
-      document.querySelectorAll('#vm-tech-logos-list .vm-tool-preset').forEach(sel => {
-        const currentVal = sel.value || 'none';
-        const { html, matchCount } = buildSoftwareGroupedOptions(currentVal, query);
-        sel.innerHTML = html;
-        sel.value = currentVal;
-        lastMatches = matchCount;
+      const selectedKey = row.querySelector('.vm-tool-preset')?.value || 'none';
+      const searchInp = document.getElementById('vm-pop-search-input');
+      if (searchInp) searchInp.value = '';
+      renderPresetPopoverList('', selectedKey);
+
+      presetPopover.classList.add('active');
+      const rect = triggerBtn.getBoundingClientRect();
+      const popWidth = Math.min(Math.max(rect.width, 280), window.innerWidth - 20);
+      const popHeight = Math.min(340, window.innerHeight - 28);
+      presetPopover.style.width = `${popWidth}px`;
+      const left = Math.min(Math.max(10, rect.left), window.innerWidth - popWidth - 10);
+      const spaceBelow = window.innerHeight - rect.bottom - 12;
+      const top = (spaceBelow < 220 && rect.top > spaceBelow)
+        ? Math.max(10, rect.top - popHeight - 6)
+        : Math.min(rect.bottom + 6, window.innerHeight - popHeight - 10);
+      presetPopover.style.left = `${left}px`;
+      presetPopover.style.top = `${top}px`;
+
+      if (searchInp) setTimeout(() => searchInp.focus(), 30);
+    }
+
+    if (!presetPopover._eventsBound) {
+      presetPopover.addEventListener('input', (e) => {
+        if (e.target.id === 'vm-pop-search-input' && activePresetRow) {
+          const selKey = activePresetRow.querySelector('.vm-tool-preset')?.value || 'none';
+          renderPresetPopoverList(e.target.value, selKey);
+        }
       });
-
-      if (countEl) {
-        countEl.textContent = query && query.trim()
-          ? `${lastMatches} / ${totalTools} found`
-          : `${totalTools} logos`;
-      }
-      if (clearBtn) {
-        clearBtn.style.display = (query && query.trim()) ? 'inline-flex' : 'none';
-      }
+      presetPopover.addEventListener('click', (e) => {
+        if (e.target.closest('#vm-pop-search-clear')) {
+          const inp = document.getElementById('vm-pop-search-input');
+          if (inp) {
+            inp.value = '';
+            inp.focus();
+          }
+          const selKey = activePresetRow?.querySelector('.vm-tool-preset')?.value || 'none';
+          renderPresetPopoverList('', selKey);
+          return;
+        }
+        const optBtn = e.target.closest('[data-pick-preset]');
+        if (optBtn && activePresetRow) {
+          const picked = optBtn.getAttribute('data-pick-preset') || 'none';
+          const hiddenInp = activePresetRow.querySelector('.vm-tool-preset');
+          const comboBtn = activePresetRow.querySelector('.vm-combo-btn');
+          const comboLabel = activePresetRow.querySelector('.vm-combo-label');
+          const preview = activePresetRow.querySelector('.vm-logo-preview');
+          const customUrl = activePresetRow.querySelector('.vm-tool-logo-input')?.value || '';
+          if (hiddenInp) hiddenInp.value = picked;
+          if (comboLabel) comboLabel.textContent = getSoftwareLabel(picked);
+          if (preview) preview.innerHTML = buildSoftwarePreviewInner(picked, customUrl);
+          if (comboBtn) comboBtn.setAttribute('data-selected', picked);
+          closePresetPopover();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!presetPopover.classList.contains('active')) return;
+        if (e.target.closest('#vm-preset-popover') || e.target.closest('.vm-combo-btn')) return;
+        closePresetPopover();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && presetPopover.classList.contains('active')) {
+          closePresetPopover();
+        }
+      });
+      presetPopover._eventsBound = true;
     }
 
     function renderMediaModalSocialRows() {
@@ -3411,18 +3520,19 @@
       mediaModal.addEventListener('input', (e) => {
         if (e.target.closest('.vm-social-img')) refreshSocialRowPreview(e.target.closest('.vm-social-row'));
         if (e.target.closest('.vm-tool-logo-input')) refreshTechRowPreview(e.target.closest('.vm-tech-row'));
-        if (e.target.id === 'vm-tech-search') applyTechDropdownSearch(e.target.value);
       });
       mediaModal.addEventListener('click', (e) => {
-        if (e.target.closest('#vm-tech-search-clear')) {
-          const inp = document.getElementById('vm-tech-search');
-          if (inp) {
-            inp.value = '';
-            inp.focus();
-          }
-          applyTechDropdownSearch('');
+        const comboBtn = e.target.closest('.vm-combo-btn');
+        if (comboBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          openPresetPopoverForRow(comboBtn.closest('.vm-tech-row'), comboBtn);
         }
       });
+      const mediaScrollBox = mediaModal.querySelector('.modal-container');
+      if (mediaScrollBox) {
+        mediaScrollBox.addEventListener('scroll', closePresetPopover, { passive: true });
+      }
       mediaModal._previewBound = true;
     }
 
@@ -3446,22 +3556,26 @@
 
       const techLogosContainer = document.getElementById('vm-tech-logos-list');
       if (techLogosContainer && Array.isArray(window.portfolioTools)) {
-        const searchInp = document.getElementById('vm-tech-search');
-        if (searchInp) searchInp.value = '';
-        techLogosContainer.innerHTML = window.portfolioTools.map((tool, idx) => `
+        closePresetPopover();
+        techLogosContainer.innerHTML = window.portfolioTools.map((tool, idx) => {
+          const presetKey = tool.presetLogo || 'none';
+          return `
           <div class="vm-tech-row" data-tech-row-idx="${idx}">
-            <div class="vm-logo-preview" title="Live Logo Preview">${buildSoftwarePreviewInner(tool.presetLogo || 'none', tool.logoUrl)}</div>
+            <div class="vm-logo-preview" title="Live Logo Preview">${buildSoftwarePreviewInner(presetKey, tool.logoUrl)}</div>
             <span class="vm-tool-label">${escapeHtml(tool.name)}</span>
-            <select class="form-input form-select vm-tool-preset" data-tool-idx="${idx}">
-              ${buildSoftwareGroupedOptions(tool.presetLogo || 'none', '').html}
-            </select>
+            <div class="vm-combo-wrap">
+              <input type="hidden" class="vm-tool-preset" data-tool-idx="${idx}" value="${escapeHtml(presetKey)}">
+              <button type="button" class="form-input vm-combo-btn" data-selected="${escapeHtml(presetKey)}" title="Click to search & pick a logo">
+                <span class="vm-combo-label">${escapeHtml(getSoftwareLabel(presetKey))}</span>
+                <span class="vm-combo-caret" aria-hidden="true">▾</span>
+              </button>
+            </div>
             <div class="ve-upload-wrap">
               <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Optional Custom Logo URL">
               <button type="button" class="ve-upload-btn" data-upload-target="vm-tool-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
             </div>
-          </div>
-        `).join('');
-        applyTechDropdownSearch('');
+          </div>`;
+        }).join('');
       }
 
       const statsLogosEl = document.getElementById('vm-stats-logos-list');
@@ -3953,6 +4067,7 @@
 
     if (closeMediaBtn && mediaModal) {
       closeMediaBtn.addEventListener('click', () => {
+        closePresetPopover();
         mediaModal.classList.remove('active');
         unlockBodyScroll();
       });
