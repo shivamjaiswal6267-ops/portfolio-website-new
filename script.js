@@ -2207,36 +2207,88 @@
     const SOCIAL_PLATFORM_PRESETS = {
       youtube: { label: 'YouTube', short: 'YT', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>' },
       instagram: { label: 'Instagram', short: 'IG', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>' },
-      fiverr: { label: 'Fiverr', short: 'FI', defaultImg: 'images/fiverr-logo.png', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>' },
+      facebook: { label: 'Facebook', short: 'FB', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>' },
+      fiverr: { label: 'Fiverr', short: 'FI', defaultImg: 'images/fiverr-logo.png', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1dbf73"/><text x="12" y="16" text-anchor="middle" fill="#fff" font-size="11" font-weight="900" font-family="sans-serif">fi</text></svg>' },
       whatsapp: { label: 'WhatsApp', short: 'WA', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.461C6.302 21.843 1.843 17.384 1.843 11.63 1.843 6.883 5.419 2.973 10.12 2.058c.632-.123 1.282-.187 1.933-.187 5.753 0 10.212 4.459 10.212 10.213 0 2.274-.727 4.488-2.096 6.304l1.378 5.034-5.132-1.348c-1.748 1.159-3.805 1.771-5.91 1.771M12.053 0C5.397 0 0 5.397 0 12.053c0 2.126.556 4.197 1.61 6.024L0 24l6.107-1.603c1.767.963 3.766 1.47 5.946 1.47 6.656 0 12.053-5.397 12.053-12.053C24.106 5.397 18.709 0 12.053 0z"/></svg>' },
       linkedin: { label: 'LinkedIn', short: 'IN', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>' },
       twitter: { label: 'X / Twitter', short: 'X', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' },
+      threads: { label: 'Threads', short: '@', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16.5 11.5c0 3-1.8 4.8-4.5 4.8-2 0-3.3-1-3.3-2.5 0-1.6 1.4-2.5 3.6-2.5 2.4 0 4.6 1 5.6 2.8.8 1.5.7 3.7-.9 5.3-1.3 1.3-3.2 2-5.4 2C6.8 21.4 3.5 18 3.5 12S6.8 2.6 11.6 2.6c4.2 0 7.4 2.5 8.1 6.4"/><path d="M9.6 8.7c.8-.9 2-1.3 3.3-1.2 2.2.2 3.6 1.7 3.6 4"/></svg>' },
+      pinterest: { label: 'Pinterest', short: 'PIN', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.372 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 0 1 .083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.632-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12 24c6.627 0 12-5.373 12-12 0-6.628-5.373-12-12-12z"/></svg>' },
+      tiktok: { label: 'TikTok', short: 'TT', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' },
       behance: { label: 'Behance', short: 'Bē', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.228 15.01h-2.228v-2.01h2.261c1.878 0 2.003 2.01-.033 2.01zm6.758-2.677h3.018c-.117-1.715-2.73-1.977-3.018 0zm-6.804-3.333h-2.182v2h2.389c1.673 0 1.937-2-.207-2zm15.818-4v14c0 2.761-2.238 5-5 5h-14c-2.762 0-5-2.239-5-5v-14c0-2.761 2.238-5 5-5h14c2.762 0 5 2.239 5 5zm-12.14 6.698c1.196-.59 1.564-1.855 1.384-2.838-.366-1.999-2.248-2.36-4.017-2.36h-4.727v11h4.828c3.64 0 5.019-2.164 4.498-4.518-.232-1.053-1.04-1.691-1.966-1.284zm2.14 1.302h5.984c.134-3.194-1.77-5.134-4.294-5.134-2.46 0-4.432 1.883-4.432 4.651 0 2.78 1.918 4.483 4.477 4.483 2.018 0 3.443-.921 4.027-2.502h-2.192c-.257.649-.899.946-1.635.946-1.158 0-1.908-.776-1.935-2.444zm.514-5h4.5v1.3h-4.5v-1.3z"/></svg>' },
       dribbble: { label: 'Dribbble', short: 'Dr', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.375 0 0 5.375 0 12s5.375 12 12 12 12-5.375 12-12S18.625 0 12 0zm7.934 5.535a10.228 10.228 0 0 1 2.288 6.322c-.34-.07-3.743-.762-7.172-.329-.073-.17-.145-.343-.22-.515-.214-.493-.446-.979-.69-1.456 3.746-1.529 5.45-3.727 5.794-4.022zM12 1.787c2.591 0 4.959.97 6.762 2.567-.28.395-1.812 2.4-5.415 3.757-1.676-3.068-3.53-5.586-3.835-5.993A10.285 10.285 0 0 1 12 1.787zm-4.464 1.07c.294.39 2.11 2.912 3.803 5.932-4.788 1.275-9.01 1.253-9.475 1.244a10.24 10.24 0 0 1 5.672-7.176zm-5.749 9.16v-.313c.455.01 5.414.075 10.517-1.448.215.42.42.845.613 1.274-.098.027-.197.056-.294.086-5.265 1.7-8.067 6.34-8.334 6.803A10.175 10.175 0 0 1 1.787 12.017zM12 22.213a10.17 10.17 0 0 1-6.517-2.345c.213-.436 2.382-4.639 8.216-6.544.032-.01.062-.02.092-.029a33.24 33.24 0 0 1 2.42 7.826A10.16 10.16 0 0 1 12 22.213zm5.92-1.883a34.89 34.89 0 0 0-2.244-7.456c3.19-.506 5.975.324 6.322.435a10.24 10.24 0 0 1-4.078 7.021z"/></svg>' },
+      vimeo: { label: 'Vimeo', short: 'VM', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.977 6.416c-.105 2.338-1.739 5.543-4.894 9.609-3.268 4.247-6.026 6.37-8.29 6.37-1.409 0-2.578-1.294-3.553-3.881L5.322 11.4C4.603 8.816 3.834 7.522 3.01 7.522c-.179 0-.806.378-1.881 1.132L0 7.197a315.065 315.065 0 0 0 3.501-3.128C5.08 2.701 6.266 1.984 7.055 1.91c1.867-.18 3.016 1.1 3.447 3.838.465 2.953.789 4.789.971 5.507.539 2.45 1.131 3.674 1.776 3.674.502 0 1.256-.796 2.265-2.385 1.004-1.589 1.54-2.797 1.612-3.628.144-1.371-.395-2.061-1.614-2.061-.574 0-1.167.121-1.777.391 1.186-3.868 3.434-5.757 6.762-5.637 2.473.06 3.628 1.664 3.493 4.797l-.013.01z"/></svg>' },
       github: { label: 'GitHub', short: 'GH', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>' },
       telegram: { label: 'Telegram', short: 'TG', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>' },
       discord: { label: 'Discord', short: 'DC', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>' },
-      tiktok: { label: 'TikTok', short: 'TT', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>' },
       upwork: { label: 'Upwork', short: 'UP', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.561 13.158c-1.102 0-2.135-.467-3.074-1.227l.228-1.076.008-.042c.207-1.143.849-3.06 2.839-3.06 1.492 0 2.703 1.212 2.703 2.703-.001 1.489-1.212 2.702-2.704 2.702zm0-8.14c-2.539 0-4.51 1.649-5.31 4.366-1.22-1.834-2.148-4.036-2.687-5.892H7.828v7.112a2.551 2.551 0 0 1-2.547 2.548 2.55 2.55 0 0 1-2.545-2.548V3.492H0v7.112c0 2.914 2.37 5.303 5.281 5.303 2.913 0 5.283-2.389 5.283-5.303v-1.19c.529 1.107 1.182 2.229 1.974 3.221l-1.673 7.873h2.797l1.213-5.71c1.063.679 2.285 1.109 3.686 1.109 3 0 5.439-2.452 5.439-5.45 0-3-2.439-5.439-5.439-5.439z"/></svg>' },
+      freelancer: { label: 'Freelancer', short: 'FL', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.096 3.076l1.634 2.292L24 3.076M5.503 20.924l4.474-4.374-2.692-2.89m6.133-10.584L11.027 5.23l4.022.15M4.124 3.077l.857 1.76 4.734.294m-3.058 7.072l3.497-6.522L0 5.13m7.064 7.485l3.303 3.548 3.643-3.57 1.13-6.652-4.439-.228Z"/></svg>' },
+      reddit: { label: 'Reddit', short: 'RD', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z"/></svg>' },
+      spotify: { label: 'Spotify', short: 'SP', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>' },
+      email: { label: 'Email', short: 'EM', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/></svg>' },
       custom: { label: 'Website / Custom', short: 'WEB', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>' }
     };
 
     const SOFTWARE_LOGO_PRESETS = {
-      none: { label: 'Text Badge Only', svg: '' },
-      blender: { label: 'Blender 3D Logo', svg: '<svg viewBox="0 0 24 24" fill="none"><circle cx="13" cy="14" r="6" stroke="#ea7600" stroke-width="2.5"/><circle cx="13" cy="14" r="2.2" fill="#265787"/><path d="M7 11l6-4m-8 8l6-1" stroke="#ea7600" stroke-width="2.3" stroke-linecap="round"/></svg>' },
-      cinema4d: { label: 'Cinema 4D', svg: '<svg viewBox="0 0 24 24" fill="#3b82f6"><circle cx="12" cy="12" r="9"/><path d="M15.5 9.5a4.5 4.5 0 1 0 0 5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>' },
-      unreal: { label: 'Unreal Engine', svg: '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="12" r="9" fill="#18181b" stroke="#fff" stroke-width="1.6"/><path d="M8.5 7.5v6.2a3.5 3.5 0 0 0 7 0V7.5" stroke="#fff" stroke-width="2.1" fill="none" stroke-linecap="round"/></svg>' },
-      capcut: { label: 'CapCut', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="3"/><path d="M8 9l8 6M16 9l-8 6" stroke-linecap="round"/></svg>' },
-      figma: { label: 'Figma', svg: '<svg viewBox="0 0 24 24"><circle cx="14.5" cy="12" r="2.5" fill="#1abcfe"/><path d="M9.5 4.5h5v5h-5a2.5 2.5 0 0 1 0-5z" fill="#f24e1e"/><path d="M14.5 4.5h2.5a2.5 2.5 0 0 1 0 5h-2.5v-5z" fill="#ff7262"/><path d="M9.5 9.5h5v5h-5a2.5 2.5 0 0 1 0-5z" fill="#a259ff"/><path d="M9.5 14.5h2.5v2.5a2.5 2.5 0 1 1-2.5-2.5z" fill="#0acf83"/></svg>' },
-      canva: { label: 'Canva', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#00c4cc"/><path d="M15.5 9.2a4.4 4.4 0 1 0 0 5.6" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>' },
-      premiere: { label: 'Premiere Pro (Pr)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#9999ff" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#9999ff" font-size="10.5" font-weight="800" font-family="sans-serif">Pr</text></svg>' },
-      aftereffects: { label: 'After Effects (Ae)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#d699ff" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#d699ff" font-size="10.5" font-weight="800" font-family="sans-serif">Ae</text></svg>' },
-      davinci: { label: 'DaVinci Resolve', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" fill="#ef4444"/><circle cx="8.3" cy="14.5" r="3.4" fill="#22c55e"/><circle cx="15.7" cy="14.5" r="3.4" fill="#3b82f6"/></svg>' },
-      photoshop: { label: 'Photoshop (Ps)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#001e36" stroke="#31a8ff" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#31a8ff" font-size="10.5" font-weight="800" font-family="sans-serif">Ps</text></svg>' },
-      illustrator: { label: 'Illustrator (Ai)', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#330000" stroke="#ff9a00" stroke-width="1.5"/><text x="12" y="15.5" text-anchor="middle" fill="#ff9a00" font-size="10.5" font-weight="800" font-family="sans-serif">Ai</text></svg>' },
-      maya: { label: 'Autodesk Maya', svg: '<svg viewBox="0 0 24 24"><path d="M4 18V6l8 6 8-6v12h-3.2V11.2L12 15l-4.8-3.8V18H4z" fill="#0696d7"/></svg>' },
-      houdini: { label: 'Houdini 3D', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ff4713"/><path d="M8 14c2-4 6-4 8 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>' },
-      runway: { label: 'Runway AI', svg: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#18181b" stroke="#22c55e" stroke-width="1.6"/><path d="M8 16l4-8 4 8" stroke="#22c55e" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' }
+      none: { label: 'Text Badge Only', group: '', svg: '' },
+
+      // --- PC Video Editing & Motion Graphics (11) ---
+      premiere: { label: 'Adobe Premiere Pro (Pr)', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#9999ff" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#9999ff" font-size="10.5" font-weight="800" font-family="sans-serif">Pr</text></svg>' },
+      aftereffects: { label: 'Adobe After Effects (Ae)', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#d699ff" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#d699ff" font-size="10.5" font-weight="800" font-family="sans-serif">Ae</text></svg>' },
+      davinci: { label: 'DaVinci Resolve', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18181b"/><circle cx="12" cy="8" r="3.2" fill="#ef4444"/><circle cx="8.5" cy="14.2" r="3.2" fill="#22c55e"/><circle cx="15.5" cy="14.2" r="3.2" fill="#3b82f6"/></svg>' },
+      finalcut: { label: 'Final Cut Pro', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4" fill="#18181b" stroke="#a855f7" stroke-width="1.4"/><path d="M4 9h16" stroke="#ec4899" stroke-width="2"/><path d="M7 4l2.5 5M12 4l2.5 5M17 4l2 5" stroke="#38bdf8" stroke-width="1.6"/><polygon points="10,12 10,17 15,14.5" fill="#fff"/></svg>' },
+      vegas: { label: 'VEGAS Pro', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0055a5"/><path d="M6.5 7l5.5 10.5L17.5 7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      filmora: { label: 'Wondershare Filmora', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0e1f26"/><path d="M8 6l6 6-6 6" stroke="#22d3ee" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 10.5l4.5 4.5-4.5 3" stroke="#10b981" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      capcutpc: { label: 'CapCut Desktop', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f0f12" stroke="#fff" stroke-width="1.4"/><path d="M5.5 8l13 8M18.5 8l-13 8" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><path d="M5.5 8h4M5.5 16h4M14.5 8h4M14.5 16h4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      avid: { label: 'Avid Media Composer', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#2e1065" stroke="#a78bfa" stroke-width="1.4"/><path d="M6 17l6-10 6 10M8.5 13.5h7" stroke="#c4b5fd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      camtasia: { label: 'Camtasia', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#15803d"/><polygon points="9.5,7.5 17,12 9.5,16.5" fill="#bbf7d0"/></svg>' },
+      nuke: { label: 'Foundry Nuke', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18181b" stroke="#facc15" stroke-width="1.5"/><circle cx="12" cy="12" r="2.2" fill="#facc15"/><path d="M12 5v4M6 15.5l3.5-2M18 15.5l-3.5-2" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/></svg>' },
+      fusion: { label: 'Blackmagic Fusion', group: 'PC Video & Motion', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1e1b4b"/><circle cx="9.5" cy="12" r="4" fill="#f97316" fill-opacity="0.9"/><circle cx="14.5" cy="12" r="4" fill="#38bdf8" fill-opacity="0.85"/></svg>' },
+
+      // --- 3D & VFX (5) ---
+      blender: { label: 'Blender 3D', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24" fill="none"><circle cx="13" cy="14" r="5.5" stroke="#ea7600" stroke-width="2.5"/><circle cx="13" cy="14" r="2.2" fill="#265787"/><path d="M7 10.5l6-4m-8 8l6-1" stroke="#ea7600" stroke-width="2.2" stroke-linecap="round"/></svg>' },
+      cinema4d: { label: 'Cinema 4D', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#2563eb"/><path d="M15.8 9.2a4.6 4.6 0 1 0 0 5.6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>' },
+      unreal: { label: 'Unreal Engine', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#18181b" stroke="#fff" stroke-width="1.5"/><path d="M8.5 7.5v6.2a3.5 3.5 0 0 0 7 0V7.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>' },
+      maya: { label: 'Autodesk Maya', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><path d="M4 18V6l8 6 8-6v12h-3.2V11.2L12 15l-4.8-3.8V18H4z" fill="#0696d7"/></svg>' },
+      houdini: { label: 'Houdini 3D', group: '3D & VFX', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ff4713"/><path d="M7.5 14c2-4.2 7-4.2 9 0" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>' },
+
+      // --- Design & Thumbnails (5) ---
+      photoshop: { label: 'Adobe Photoshop (Ps)', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#001e36" stroke="#31a8ff" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#31a8ff" font-size="10.5" font-weight="800" font-family="sans-serif">Ps</text></svg>' },
+      illustrator: { label: 'Adobe Illustrator (Ai)', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#330000" stroke="#ff9a00" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#ff9a00" font-size="10.5" font-weight="800" font-family="sans-serif">Ai</text></svg>' },
+      lightroom: { label: 'Adobe Lightroom (Lr)', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#001e36" stroke="#31a8ff" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#67e8f9" font-size="10.5" font-weight="800" font-family="sans-serif">Lr</text></svg>' },
+      figma: { label: 'Figma', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><circle cx="14.5" cy="12" r="2.5" fill="#1abcfe"/><path d="M9.5 4.5h5v5h-5a2.5 2.5 0 0 1 0-5z" fill="#f24e1e"/><path d="M14.5 4.5h2.5a2.5 2.5 0 0 1 0 5h-2.5v-5z" fill="#ff7262"/><path d="M9.5 9.5h5v5h-5a2.5 2.5 0 0 1 0-5z" fill="#a259ff"/><path d="M9.5 14.5h2.5v2.5a2.5 2.5 0 1 1-2.5-2.5z" fill="#0acf83"/></svg>' },
+      canva: { label: 'Canva', group: 'Design & Thumbnails', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#00c4cc"/><path d="M15.6 9.1a4.5 4.5 0 1 0 0 5.8" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>' },
+
+      // --- Audio & Music Production (6) ---
+      audition: { label: 'Adobe Audition (Au)', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#00e5bf" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#00e5bf" font-size="10.2" font-weight="800" font-family="sans-serif">Au</text></svg>' },
+      flstudio: { label: 'FL Studio', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b"/><path d="M12 5c2.2 1.2 4 3.6 4 7.5 0 3.3-1.8 6.5-4 6.5s-4-3.2-4-6.5C8 8.6 9.8 6.2 12 5z" fill="#f97316"/><path d="M12 5c1-1.5 2.8-1.8 3.6-1" stroke="#22c55e" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>' },
+      audacity: { label: 'Audacity', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><path d="M4.5 14a7.5 7.5 0 0 1 15 0" stroke="#3b82f6" stroke-width="2.2" fill="none"/><rect x="3.5" y="13" width="3" height="6" rx="1.5" fill="#2563eb"/><rect x="17.5" y="13" width="3" height="6" rx="1.5" fill="#2563eb"/><path d="M8 15l1.5-3 1.8 5 1.7-6 1.5 4.5 1.5-2" stroke="#f59e0b" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      ableton: { label: 'Ableton Live', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b"/><path d="M5.5 7v10M8.5 7v10M11.5 7v10M14 8.5h4.5M14 12h4.5M14 15.5h4.5" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>' },
+      logicpro: { label: 'Logic Pro', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#27272a" stroke="#d4d4d8" stroke-width="1.4"/><circle cx="12" cy="12" r="5" fill="none" stroke="#a1a1aa" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="#f97316"/></svg>' },
+      reaper: { label: 'REAPER DAW', group: 'Audio & Music', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#14532d"/><path d="M5 13c2-6 4 6 6-4s4 8 6-2l2 4" stroke="#86efac" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+
+      // --- AI Video, Voice & Image (9) ---
+      elevenlabs: { label: 'ElevenLabs AI Voice', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#09090b" stroke="#fff" stroke-width="1.4"/><rect x="8" y="6.5" width="3" height="11" rx="0.8" fill="#fff"/><rect x="13" y="6.5" width="3" height="11" rx="0.8" fill="#fff"/></svg>' },
+      veo: { label: 'Google Flow / Veo 3', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f172a"/><path d="M12 4.5l1.9 5.6L19.5 12l-5.6 1.9L12 19.5l-1.9-5.6L4.5 12l5.6-1.9z" fill="#60a5fa"/></svg>' },
+      midjourney: { label: 'Midjourney', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#111827" stroke="#c084fc" stroke-width="1.3"/><path d="M6 15.5c3-5 4-8 4.5-9.5 2.5 2.8 4.2 6.2 4.5 9.5M10.5 8.5c3 1.4 5.5 4.2 6.8 7M5 17.5h14" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>' },
+      runway: { label: 'Runway AI', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b" stroke="#22c55e" stroke-width="1.4"/><path d="M7.5 16.5l4.5-9 4.5 9" stroke="#22c55e" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      kling: { label: 'Kling AI', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#052e16" stroke="#4ade80" stroke-width="1.4"/><path d="M8.5 7v10M16 7l-6.5 5L16 17" stroke="#4ade80" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      sora: { label: 'OpenAI Sora', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b" stroke="#38bdf8" stroke-width="1.3"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-dasharray="6 3"/><circle cx="12" cy="12" r="2.2" fill="#38bdf8"/></svg>' },
+      heygen: { label: 'HeyGen AI', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#4c1d95"/><path d="M7.5 7v10M16.5 7v10M7.5 12h9" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg>' },
+      pika: { label: 'Pika Labs', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#18181b" stroke="#f472b6" stroke-width="1.4"/><path d="M8.5 17V7h4.2a3 3 0 0 1 0 6H8.5" stroke="#f9a8d4" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      suno: { label: 'Suno AI Music', group: 'AI Video, Voice & Image', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f0f14" stroke="#f97316" stroke-width="1.4"/><path d="M10 15.5V8l6.5-1.5v7.5" stroke="#fb923c" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.3" cy="15.8" r="2" fill="#fff"/><circle cx="14.8" cy="14.3" r="2" fill="#fff"/></svg>' },
+
+      // --- Mobile Editing Apps (10) ---
+      capcut: { label: 'CapCut Mobile', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f0f12" stroke="#fff" stroke-width="1.4"/><path d="M6 8.2l12 7.6M18 8.2l-12 7.6" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><path d="M6 8.2h3.5M6 15.8h3.5M14.5 8.2H18M14.5 15.8H18" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>' },
+      alightmotion: { label: 'Alight Motion', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#052e16"/><polygon points="12,5 18.5,16.5 5.5,16.5" fill="none" stroke="#10b981" stroke-width="2.1" stroke-linejoin="round"/><circle cx="12" cy="13" r="2.2" fill="#34d399"/></svg>' },
+      vn: { label: 'VN Video Editor', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#111827" stroke="#f59e0b" stroke-width="1.4"/><text x="12" y="15.6" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="900" font-family="sans-serif">VN</text></svg>' },
+      inshot: { label: 'InShot', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e11d48"/><rect x="6" y="6" width="12" height="12" rx="3" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#fff" stroke-width="1.8"/></svg>' },
+      kinemaster: { label: 'KineMaster', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#dc2626"/><text x="12" y="16" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="900" font-family="sans-serif">K</text><circle cx="12" cy="5.2" r="1.1" fill="#fff"/></svg>' },
+      nodevideo: { label: 'Node Video', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0c1222" stroke="#38bdf8" stroke-width="1.3"/><circle cx="7.5" cy="12" r="2" fill="#38bdf8"/><circle cx="16.5" cy="7.5" r="2" fill="#a855f7"/><circle cx="16.5" cy="16.5" r="2" fill="#22c55e"/><path d="M9.5 11.2l5-2.8M9.5 12.8l5 2.8" stroke="#94a3b8" stroke-width="1.6"/></svg>' },
+      powerdirector: { label: 'PowerDirector', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1d4ed8"/><polygon points="9,7 17.5,12 9,17" fill="#fff"/><polygon points="9,7 13,9.4 9,12" fill="#93c5fd"/></svg>' },
+      filmoramobile: { label: 'Filmora Mobile', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#083344"/><path d="M7.5 6.5l5.5 5.5-5.5 5.5" stroke="#22d3ee" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 11l4 4-4 2.5" stroke="#34d399" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      premiererush: { label: 'Premiere Rush (Ru)', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#00005b" stroke="#60a5fa" stroke-width="1.4"/><text x="12" y="15.8" text-anchor="middle" fill="#60a5fa" font-size="10.2" font-weight="800" font-family="sans-serif">Ru</text></svg>' },
+      lumafusion: { label: 'LumaFusion', group: 'Mobile Editing Apps', svg: '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3"/><rect x="5.5" y="7" width="8" height="3.2" rx="1.6" fill="#f97316"/><rect x="8.5" y="11" width="10" height="3.2" rx="1.6" fill="#38bdf8"/><rect x="5.5" y="15" width="7" height="2.6" rx="1.3" fill="#a855f7"/></svg>' }
     };
 
     const CHAR_LIMITS = {
@@ -3183,6 +3235,7 @@
         .then(data => {
           if (data && data.ok && data.url) {
             targetInput.value = data.url;
+            targetInput.dispatchEvent(new Event('input', { bubbles: true }));
             showVisualToast('Image uploaded to Google Drive ✅ Click Apply / Update!');
           } else {
             showVisualToast((data && data.error) || 'Upload failed — re-deploy Apps Script with uploadImage code!', true);
@@ -3213,6 +3266,40 @@
       hiddenFileInput.click();
     });
 
+    function buildSocialPreviewInner(platform, customLogoUrl) {
+      const preset = SOCIAL_PLATFORM_PRESETS[platform] || SOCIAL_PLATFORM_PRESETS.custom;
+      const custom = (customLogoUrl || '').trim();
+      if (custom) return `<img src="${escapeHtml(custom)}" alt="" class="vm-preview-img">`;
+      if (preset.defaultImg) return `<img src="${escapeHtml(preset.defaultImg)}" alt="" class="vm-preview-img">`;
+      return preset.svg || escapeHtml(preset.short || 'WEB');
+    }
+
+    function buildSoftwarePreviewInner(presetKey, customLogoUrl) {
+      const custom = (customLogoUrl || '').trim();
+      if (custom) return `<img src="${escapeHtml(custom)}" alt="" class="vm-preview-img">`;
+      const preset = SOFTWARE_LOGO_PRESETS[presetKey];
+      if (preset && preset.svg) return preset.svg;
+      return '<span class="vm-preview-txt">Aa</span>';
+    }
+
+    function buildSoftwareGroupedOptions(selected) {
+      const groups = {};
+      let html = `<option value="none" ${(!selected || selected === 'none') ? 'selected' : ''}>Text Badge Only</option>`;
+      Object.keys(SOFTWARE_LOGO_PRESETS).forEach(k => {
+        if (k === 'none') return;
+        const item = SOFTWARE_LOGO_PRESETS[k];
+        const g = item.group || 'Other';
+        if (!groups[g]) groups[g] = [];
+        groups[g].push({ key: k, label: item.label });
+      });
+      Object.keys(groups).forEach(gName => {
+        html += `<optgroup label="${escapeHtml(gName)}">` +
+          groups[gName].map(it => `<option value="${it.key}" ${selected === it.key ? 'selected' : ''}>${escapeHtml(it.label)}</option>`).join('') +
+          `</optgroup>`;
+      });
+      return html;
+    }
+
     function renderMediaModalSocialRows() {
       const socialEl = document.getElementById('vm-social-links-list');
       if (!socialEl || !Array.isArray(window.portfolioSocialLinks)) return;
@@ -3221,19 +3308,49 @@
         `<option value="${k}" ${selected === k ? 'selected' : ''}>${escapeHtml(SOCIAL_PLATFORM_PRESETS[k].label)}</option>`
       ).join('');
 
-      socialEl.innerHTML = window.portfolioSocialLinks.map((item, idx) => `
+      socialEl.innerHTML = window.portfolioSocialLinks.map((item, idx) => {
+        const plat = item.platform || 'custom';
+        return `
         <div class="vm-social-row" data-social-row-idx="${idx}">
+          <div class="vm-logo-preview" title="Live Logo Preview">${buildSocialPreviewInner(plat, item.customLogoUrl)}</div>
           <select class="form-input form-select vm-social-platform" data-idx="${idx}">
-            ${optionsHtml(item.platform || 'custom')}
+            ${optionsHtml(plat)}
           </select>
           <input type="text" class="form-input vm-social-url" data-idx="${idx}" value="${escapeHtml(item.url || '')}" placeholder="Profile/Page URL (Blank = Hide)">
           <div class="ve-upload-wrap">
-            <input type="text" id="vm-social-img-${idx}" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Logo URL (64-128px PNG/SVG)">
+            <input type="text" id="vm-social-img-${idx}" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Optional Custom Logo URL">
             <button type="button" class="ve-upload-btn" data-upload-target="vm-social-img-${idx}" data-upload-kind="logo" title="Upload PNG/SVG Logo (64-128px)">📤</button>
           </div>
           <button type="button" class="admin-del-btn vm-del-social-btn" data-del-social-idx="${idx}">×</button>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
+    }
+
+    // Live-update logo preview whenever user switches dropdown or pastes a custom URL inside Logos & Links modal
+    if (mediaModal && !mediaModal._previewBound) {
+      const refreshSocialRowPreview = (row) => {
+        if (!row) return;
+        const preview = row.querySelector('.vm-logo-preview');
+        const plat = row.querySelector('.vm-social-platform')?.value || 'custom';
+        const url = row.querySelector('.vm-social-img')?.value || '';
+        if (preview) preview.innerHTML = buildSocialPreviewInner(plat, url);
+      };
+      const refreshTechRowPreview = (row) => {
+        if (!row) return;
+        const preview = row.querySelector('.vm-logo-preview');
+        const presetKey = row.querySelector('.vm-tool-preset')?.value || 'none';
+        const url = row.querySelector('.vm-tool-logo-input')?.value || '';
+        if (preview) preview.innerHTML = buildSoftwarePreviewInner(presetKey, url);
+      };
+      mediaModal.addEventListener('change', (e) => {
+        if (e.target.closest('.vm-social-platform')) refreshSocialRowPreview(e.target.closest('.vm-social-row'));
+        if (e.target.closest('.vm-tool-preset')) refreshTechRowPreview(e.target.closest('.vm-tech-row'));
+      });
+      mediaModal.addEventListener('input', (e) => {
+        if (e.target.closest('.vm-social-img')) refreshSocialRowPreview(e.target.closest('.vm-social-row'));
+        if (e.target.closest('.vm-tool-logo-input')) refreshTechRowPreview(e.target.closest('.vm-tech-row'));
+      });
+      mediaModal._previewBound = true;
     }
 
     function openVisualMediaModal() {
@@ -3256,18 +3373,15 @@
 
       const techLogosContainer = document.getElementById('vm-tech-logos-list');
       if (techLogosContainer && Array.isArray(window.portfolioTools)) {
-        const presetOptions = (selected) => Object.keys(SOFTWARE_LOGO_PRESETS).map(k =>
-          `<option value="${k}" ${selected === k ? 'selected' : ''}>${escapeHtml(SOFTWARE_LOGO_PRESETS[k].label)}</option>`
-        ).join('');
-
         techLogosContainer.innerHTML = window.portfolioTools.map((tool, idx) => `
           <div class="vm-tech-row" data-tech-row-idx="${idx}">
+            <div class="vm-logo-preview" title="Live Logo Preview">${buildSoftwarePreviewInner(tool.presetLogo || 'none', tool.logoUrl)}</div>
             <span class="vm-tool-label">${escapeHtml(tool.name)}</span>
             <select class="form-input form-select vm-tool-preset" data-tool-idx="${idx}">
-              ${presetOptions(tool.presetLogo || 'none')}
+              ${buildSoftwareGroupedOptions(tool.presetLogo || 'none')}
             </select>
             <div class="ve-upload-wrap">
-              <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Custom Logo (128×128 px PNG/SVG)">
+              <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Optional Custom Logo URL">
               <button type="button" class="ve-upload-btn" data-upload-target="vm-tool-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
             </div>
           </div>
