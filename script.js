@@ -4250,7 +4250,7 @@
       setTimeout(() => {
         el.classList.add('reveal-done');
         el.style.removeProperty('--reveal-delay');
-      }, 680 + delayMs);
+      }, 960 + delayMs);
     }
 
     function tagReveal(el, dirClass, delayMs, soft) {
@@ -4262,32 +4262,51 @@
       }
     }
 
-    // 1. Hero One-Time Staggered Entrance (triggers right as preloader lifts)
-    const heroSequence = [
-      { sel: '.greeting-badge', dir: 'reveal-up', delay: 0 },
-      { sel: '.hero-name', dir: 'reveal-up', delay: 70 },
-      { sel: '.hero-role-bar', dir: 'reveal-up', delay: 130 },
-      { sel: '.hero-subrole-badge', dir: 'reveal-up', delay: 180 },
-      { sel: '.hero-tagline', dir: 'reveal-up', delay: 230 },
-      { sel: '.hero-subtext', dir: 'reveal-up', delay: 270 },
-      { sel: '.hero-actions-row', dir: 'reveal-up', delay: 320 },
-      { sel: '#hero-gig-showcase', dir: 'reveal-up', delay: 120, soft: true },
-      { sel: '.social-bar', dir: 'reveal-up', delay: 380 },
-      { sel: '#hero-pricing-widget', dir: 'reveal-right', delay: 280 }
+    // 1. Bespoke Video-Editor Hero Opening Choreography (cinematic slow eased pacing, 0% ongoing GPU load)
+    const heroChoreo = [
+      { el: document.querySelector('.greeting-badge'), base: 'hero-anim', fx: 'hero-fx-badge', delay: 0, dur: 700 },
+      { el: document.querySelector('.hero-name'), base: 'hero-anim-type', fx: 'hero-fx-name', delay: 140, dur: 1150 },
+      { el: document.querySelector('.hero-role-bar'), base: 'hero-anim-type', fx: 'hero-fx-type', delay: 620, dur: 1100 },
+      { el: document.querySelector('.hero-subrole-badge'), base: 'hero-anim', fx: 'hero-fx-lower', delay: 760, dur: 800 },
+      { el: document.querySelector('.hero-tagline'), base: 'hero-anim', fx: 'hero-fx-lower', delay: 920, dur: 760 },
+      { el: document.querySelector('.hero-subtext'), base: 'hero-anim', fx: 'hero-fx-lower', delay: 1060, dur: 760 },
+      { el: document.querySelector('#hero-view-work-btn'), base: 'hero-anim', fx: 'hero-fx-left', delay: 1180, dur: 740 },
+      { el: document.querySelector('#open-faq-btn'), base: 'hero-anim', fx: 'hero-fx-right', delay: 1260, dur: 740 },
+      { el: document.querySelector('#open-experience-modal-btn'), base: 'hero-anim', fx: 'hero-fx-stamp', delay: 1340, dur: 800 },
+      { el: document.querySelector('#hero-gig-showcase'), base: 'hero-anim-soft', fx: 'hero-fx-monitor', delay: 420, dur: 980 },
+      { el: document.querySelector('#hero-pricing-widget'), base: 'hero-anim', fx: 'hero-fx-hud', delay: 720, dur: 980 }
     ];
 
-    const heroEls = [];
-    heroSequence.forEach(({ sel, dir, delay, soft }) => {
-      const el = document.querySelector(sel);
-      if (el) {
-        tagReveal(el, dir, delay, soft);
-        heroEls.push(el);
-      }
+    // Add sequential pop-in for each social icon inside the social bar
+    document.querySelectorAll('.social-bar .social-label').forEach(el => {
+      heroChoreo.push({ el, base: 'hero-anim', fx: 'hero-fx-lower', delay: 1440, dur: 680 });
+    });
+    document.querySelectorAll('.social-bar .social-link').forEach((el, i) => {
+      heroChoreo.push({ el, base: 'hero-anim', fx: 'hero-fx-social', delay: 1520 + i * 95, dur: 660 });
+    });
+
+    const heroItems = [];
+    heroChoreo.forEach(({ el, base, fx, delay, dur }) => {
+      if (!el || el.dataset.revealTagged) return;
+      el.dataset.revealTagged = '1';
+      el.classList.add(base, fx);
+      el.style.setProperty('--hero-delay', `${delay}ms`);
+      el.style.setProperty('--hero-dur', `${dur}ms`);
+      heroItems.push({ el, endMs: delay + dur + 80 });
     });
 
     function runHeroEntrance() {
       requestAnimationFrame(() => {
-        heroEls.forEach(markRevealed);
+        heroItems.forEach(({ el, endMs }) => {
+          el.classList.add('is-playing');
+          // Clean animation classes once finished so ongoing GPU load = 0% & hover styles work cleanly
+          setTimeout(() => {
+            el.classList.add('reveal-done');
+            el.classList.remove('is-playing');
+            el.style.removeProperty('--hero-delay');
+            el.style.removeProperty('--hero-dur');
+          }, endMs);
+        });
       });
     }
 
