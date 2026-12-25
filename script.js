@@ -4273,8 +4273,7 @@
       { el: document.querySelector('#hero-view-work-btn'), base: 'hero-anim', fx: 'hero-fx-left', delay: 1180, dur: 740 },
       { el: document.querySelector('#open-faq-btn'), base: 'hero-anim', fx: 'hero-fx-right', delay: 1260, dur: 740 },
       { el: document.querySelector('#open-experience-modal-btn'), base: 'hero-anim', fx: 'hero-fx-stamp', delay: 1340, dur: 800 },
-      { el: document.querySelector('#hero-gig-showcase'), base: 'hero-anim-soft', fx: 'hero-fx-monitor', delay: 420, dur: 980 },
-      { el: document.querySelector('#hero-pricing-widget'), base: 'hero-anim', fx: 'hero-fx-hud', delay: 720, dur: 980 }
+      { el: document.querySelector('#hero-gig-showcase'), base: 'hero-anim-soft', fx: 'hero-fx-monitor', delay: 540, dur: 1020 }
     ];
 
     // Add sequential pop-in for each social icon inside the social bar
@@ -4317,20 +4316,28 @@
       heroTriggered = true;
       runHeroEntrance();
     };
+    const runAfterPreloader = [];
     const preloaderEl = document.getElementById('preloader');
     if (!preloaderEl || preloaderEl.classList.contains('loaded')) {
-      setTimeout(triggerHeroOnce, 60);
+      setTimeout(() => {
+        triggerHeroOnce();
+        runAfterPreloader.forEach(fn => fn());
+      }, 60);
     } else {
       const pObserver = new MutationObserver(() => {
         if (preloaderEl.classList.contains('loaded')) {
           pObserver.disconnect();
-          setTimeout(triggerHeroOnce, 120);
+          setTimeout(() => {
+            triggerHeroOnce();
+            runAfterPreloader.forEach(fn => fn());
+          }, 120);
         }
       });
       pObserver.observe(preloaderEl, { attributes: true, attributeFilter: ['class'] });
       setTimeout(() => {
         pObserver.disconnect();
         triggerHeroOnce();
+        runAfterPreloader.forEach(fn => fn());
       }, 950);
     }
 
@@ -4401,6 +4408,45 @@
         tagReveal(el, 'reveal-up', 0);
         observeEl(el);
       });
+
+      // Pricing card: plays on scroll on mobile (below the fold) and immediately on desktop (above the fold)
+      const pricingWidgetEl = document.getElementById('hero-pricing-widget');
+      if (pricingWidgetEl && !pricingWidgetEl.dataset.revealTagged) {
+        pricingWidgetEl.dataset.revealTagged = '1';
+        pricingWidgetEl.classList.add('hero-anim', 'hero-fx-hud');
+        pricingWidgetEl.style.setProperty('--hero-dur', '980ms');
+        pricingWidgetEl.style.setProperty('--hero-delay', '120ms');
+        const playPricingOnce = () => {
+          if (pricingWidgetEl.classList.contains('is-playing') || pricingWidgetEl.classList.contains('reveal-done')) return;
+          pricingWidgetEl.classList.add('is-playing');
+          setTimeout(() => {
+            pricingWidgetEl.classList.add('reveal-done');
+            pricingWidgetEl.classList.remove('is-playing');
+            pricingWidgetEl.style.removeProperty('--hero-dur');
+            pricingWidgetEl.style.removeProperty('--hero-delay');
+          }, 1200);
+        };
+        if ('IntersectionObserver' in window) {
+          runAfterPreloader.push(() => {
+            const pwObs = new IntersectionObserver((entries) => {
+              if (entries.some(en => en.isIntersecting)) {
+                pwObs.disconnect();
+                playPricingOnce();
+              }
+            }, { threshold: 0.15 });
+            pwObs.observe(pricingWidgetEl);
+          });
+        } else {
+          runAfterPreloader.push(playPricingOnce);
+        }
+      }
+
+      // Animate outer carousel wrapper once on scroll — leaves .carousel-card & loop JS 100% untouched!
+      const carouselWrapEl = document.querySelector('#projects .carousel-wrapper');
+      if (carouselWrapEl) {
+        tagReveal(carouselWrapEl, 'reveal-up', 80);
+        observeEl(carouselWrapEl);
+      }
 
       document.querySelectorAll('#services .service-card').forEach((el, i) => {
         tagReveal(el, 'reveal-up', Math.min(i, 5) * 65);

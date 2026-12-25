@@ -4397,12 +4397,12 @@ body.is-visual-edit-mode .ve-contact-services-editor.ve-edit-only {
 
 @keyframes heroMonitorOpen {
   0% {
-    opacity: 0.9;
-    transform: scale(0.93) translate3d(0, 14px, 0);
+    opacity: 0;
+    transform: scale(0.88) translate3d(0, 28px, 0);
   }
-  68% {
+  65% {
     opacity: 1;
-    transform: scale(1.012) translate3d(0, -2px, 0);
+    transform: scale(1.018) translate3d(0, -3px, 0);
   }
   100% {
     opacity: 1;
@@ -4469,8 +4469,8 @@ body.is-visual-edit-mode .ve-contact-services-editor.ve-edit-only {
 }
 
 .hero-anim-soft {
-  opacity: 0.9;
-  transform: scale(0.93) translate3d(0, 14px, 0);
+  opacity: 0;
+  transform: scale(0.88) translate3d(0, 28px, 0);
   transition: none !important;
 }
 
