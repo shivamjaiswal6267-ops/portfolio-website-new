@@ -21,20 +21,21 @@
   <meta name="twitter:description" content="I build high-impact AI video ads, kinetic motion graphics, and retention-focused edits that turn viewers into paying customers.">
   <meta name="twitter:image" content="https://shivamjaiswal-portfolio-website.onrender.com/images/gig-showreel.webp">
   
-  <!-- Google Fonts -->
+  <!-- Google Fonts (Non-blocking preload + swap) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&family=Caveat:wght@600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&family=Caveat:wght@600;700&display=swap"></noscript>
   
-  <!-- Lenis Smooth Scroll CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <!-- Lenis Smooth Scroll CDN (Non-blocking defer) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
 
   <!-- Preload critical hero images to prevent split-second pop-in -->
   <link rel="preload" as="image" href="images/hero-bg.webp" fetchpriority="high">
   <link rel="preload" as="image" href="images/hero-face.webp" fetchpriority="high">
   <link rel="preload" as="image" href="images/gig-showreel.webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="style.css?v=8.0">
+  <link rel="stylesheet" href="style.css?v=8.1">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LH2MZ0TRB6"></script>
   <script>
@@ -63,24 +64,24 @@
     </div>
   </div>
   <script>
-    // Emergency preloader auto-dismiss after 800ms
+    // Emergency preloader auto-dismiss (faster on mobile, 800ms on desktop)
     setTimeout(function() {
       var p = document.getElementById('preloader');
       if (p) p.classList.add('loaded');
-    }, 800);
+    }, window.innerWidth < 768 ? 420 : 800);
   </script>
 
   <!-- Fullscreen Fixed Parallax Stage (Covers Entire Website Background) -->
   <div class="hero-parallax-stage fixed-parallax-stage" id="hero-parallax-stage">
     <!-- Layer 1: Background (images/hero-bg.webp) — Fixed across entire website -->
     <div class="parallax-layer layer-bg" id="hero-layer-bg">
-      <img id="hero-bg-img" src="images/hero-bg.webp" alt="Hero Background" class="hero-bg-img" fetchpriority="high" decoding="sync">
+      <img id="hero-bg-img" src="images/hero-bg.webp" width="1672" height="941" alt="Hero Background" class="hero-bg-img" fetchpriority="high" decoding="sync">
       <div class="hero-bg-vignette"></div>
     </div>
 
     <!-- Layer 2: Face (images/hero-face.webp) — Right Side, Medium Speed, White as Transparent -->
     <div class="parallax-layer layer-face" id="hero-layer-face">
-      <img src="images/hero-face.webp" alt="Shivam Jaiswal" class="hero-face-img" id="hero-face-img" fetchpriority="high" decoding="sync">
+      <img src="images/hero-face.webp" width="1311" height="1200" alt="Shivam Jaiswal" class="hero-face-img" id="hero-face-img" fetchpriority="high" decoding="sync">
     </div>
 
     <!-- Layer 3: Floating Particles Foreground — Fixed full screen -->
@@ -92,7 +93,7 @@
     <div class="nav-container">
       <a href="#" class="brand-logo">
         <span class="logo-icon">▲</span>
-        SHIVAM<span class="text-orange">JAISWAL</span>
+        <span data-setting="brand_first">SHIVAM</span><span class="text-orange" data-setting="brand_last">JAISWAL</span>
       </a>
       <div class="nav-right">
         <ul class="nav-links">
@@ -142,7 +143,7 @@ function craftHighConvertingAds() {
               <span data-setting="hero_badge">⚡ PREMIUM ADVERTISEMENT CREATOR & AI FILMMAKER</span>
             </div>
             <h1 class="hero-name">
-              SHIVAM <span class="text-orange">JAISWAL</span>
+              <span data-setting="hero_first_name">SHIVAM</span> <span class="text-orange" data-setting="hero_last_name">JAISWAL</span>
             </h1>
             <div class="hero-role-bar">
               <span class="hero-role" data-setting="hero_role">PREMIUM ADVERTISEMENT CREATOR & AI FILMMAKER</span>
@@ -184,7 +185,7 @@ function craftHighConvertingAds() {
             <!-- Featured Hero Gig Showcase Card (16:9) -->
             <div class="hero-gig-showcase" id="hero-gig-showcase" data-youtube-id="ZQwVLIkF0cQ">
               <div class="hero-gig-media">
-                <img id="hero-gig-thumb" data-edit-img="img_hero_showreel" src="images/gig-showreel.webp" onerror="this.src='https://img.youtube.com/vi/'+(this.closest('[data-youtube-id]')?.getAttribute('data-youtube-id')||'ZQwVLIkF0cQ')+'/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service" class="hero-gig-thumb" fetchpriority="high" decoding="sync">
+                <img id="hero-gig-thumb" data-edit-img="img_hero_showreel" src="images/gig-showreel.webp" width="1672" height="941" onerror="this.src='https://img.youtube.com/vi/'+(this.closest('[data-youtube-id]')?.getAttribute('data-youtube-id')||'ZQwVLIkF0cQ')+'/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service" class="hero-gig-thumb" fetchpriority="high" decoding="sync">
                 <div class="hero-gig-overlay">
                   <button class="hero-neon-watch-btn" type="button" aria-label="Watch Showreel">
                     <span class="neon-watch-text" data-setting="hero_watch_btn">WATCH SHOWREEL</span>
@@ -209,7 +210,7 @@ function craftHighConvertingAds() {
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
                 </a>
                 <a href="https://www.fiverr.com/s/xrdeeD4" data-edit-link="link_fiverr" target="_blank" rel="noopener noreferrer" title="Fiverr" class="social-link">
-                  <img data-edit-img="img_fiverr_logo" src="images/fiverr-logo.png" alt="Fiverr" class="fiverr-icon-img" decoding="sync">
+                  <img data-edit-img="img_fiverr_logo" src="images/fiverr-logo.png" width="554" height="554" alt="Fiverr" class="fiverr-icon-img" decoding="sync">
                 </a>
                 <a href="https://wa.me/916267031972" data-edit-link="link_whatsapp" target="_blank" rel="noopener noreferrer" title="WhatsApp" class="social-link">
                   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414-.074-.124-.272-.198-.57-.347m-5.421 7.461C6.302 21.843 1.843 17.384 1.843 11.63 1.843 6.883 5.419 2.973 10.12 2.058c.632-.123 1.282-.187 1.933-.187 5.753 0 10.212 4.459 10.212 10.213 0 2.274-.727 4.488-2.096 6.304l1.378 5.034-5.132-1.348c-1.748 1.159-3.805 1.771-5.91 1.771M12.053 0C5.397 0 0 5.397 0 12.053c0 2.126.556 4.197 1.61 6.024L0 24l6.107-1.603c1.767.963 3.766 1.47 5.946 1.47 6.656 0 12.053-5.397 12.053-12.053C24.106 5.397 18.709 0 12.053 0z"/></svg>
@@ -260,7 +261,7 @@ function craftHighConvertingAds() {
               <!-- Hardcoded Project Cards (Fallback & Instant Render - Curated strictly 5 videos) -->
               <div class="project-card carousel-card" data-id="1" data-category="ai-video editing" data-youtube-id="H0g3pCASyz4">
                 <div class="project-thumb">
-                  <img src="images/ai-commercial-1.webp" decoding="sync" onerror="this.src='https://img.youtube.com/vi/H0g3pCASyz4/hqdefault.jpg'" alt="Ai Commercial Reel For vintage combo brand | info reel.">
+                  <img src="images/ai-commercial-1.webp" width="1672" height="941" decoding="sync" onerror="this.src='https://img.youtube.com/vi/H0g3pCASyz4/hqdefault.jpg'" alt="Ai Commercial Reel For vintage combo brand | info reel.">
                   <div class="play-overlay"><span class="play-btn">▶</span></div>
                 </div>
                 <div class="project-body">
@@ -273,7 +274,7 @@ function craftHighConvertingAds() {
 
               <div class="project-card carousel-card" data-id="2" data-category="ai-video editing" data-youtube-id="cIppQuO4TdE">
                 <div class="project-thumb">
-                  <img src="images/ai-commercial-2.webp" decoding="sync" onerror="this.src='https://img.youtube.com/vi/cIppQuO4TdE/hqdefault.jpg'" alt="Talking head simple Reel">
+                  <img src="images/ai-commercial-2.webp" width="1672" height="941" decoding="sync" onerror="this.src='https://img.youtube.com/vi/cIppQuO4TdE/hqdefault.jpg'" alt="Talking head simple Reel">
                   <div class="play-overlay"><span class="play-btn">▶</span></div>
                 </div>
                 <div class="project-body">
@@ -286,7 +287,7 @@ function craftHighConvertingAds() {
 
               <div class="project-card carousel-card" data-id="3" data-category="ai-video scripting editing" data-youtube-id="VJKznoS4TIo">
                 <div class="project-thumb">
-                  <img src="https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg" decoding="sync" onerror="this.src='https://img.youtube.com/vi/VJKznoS4TIo/hqdefault.jpg'" alt="WhatsApp AI Cinematic Short Film">
+                  <img src="https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg" width="1280" height="720" decoding="sync" onerror="this.src='https://img.youtube.com/vi/VJKznoS4TIo/hqdefault.jpg'" alt="WhatsApp AI Cinematic Short Film">
                   <div class="play-overlay"><span class="play-btn">▶</span></div>
                 </div>
                 <div class="project-body">
@@ -299,7 +300,7 @@ function craftHighConvertingAds() {
 
               <div class="project-card carousel-card" data-id="4" data-category="motion editing" data-youtube-id="aNH3TN466LU">
                 <div class="project-thumb">
-                  <img src="https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg" decoding="sync" onerror="this.src='https://img.youtube.com/vi/aNH3TN466LU/hqdefault.jpg'" alt="NEW KMR App Walkthrough &amp; Tutorial">
+                  <img src="https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg" width="1280" height="720" decoding="sync" onerror="this.src='https://img.youtube.com/vi/aNH3TN466LU/hqdefault.jpg'" alt="NEW KMR App Walkthrough &amp; Tutorial">
                   <div class="play-overlay"><span class="play-btn">▶</span></div>
                 </div>
                 <div class="project-body">
@@ -312,7 +313,7 @@ function craftHighConvertingAds() {
 
               <div class="project-card carousel-card" data-id="5" data-category="ai-video scripting editing" data-youtube-id="ovGpENKV_Yc">
                 <div class="project-thumb">
-                  <img src="images/scholarship-promotion-ai.webp" decoding="sync" onerror="this.src='https://img.youtube.com/vi/ovGpENKV_Yc/hqdefault.jpg'" alt="Scholarship Promotion — AI Short Film">
+                  <img src="images/scholarship-promotion-ai.webp" width="1024" height="575" decoding="sync" onerror="this.src='https://img.youtube.com/vi/ovGpENKV_Yc/hqdefault.jpg'" alt="Scholarship Promotion — AI Short Film">
                   <div class="play-overlay"><span class="play-btn">▶</span></div>
                 </div>
                 <div class="project-body">
@@ -481,7 +482,7 @@ function craftHighConvertingAds() {
             <p class="about-bio" data-setting="about_bio">
               I specialize in AI video production, professional editing and motion graphics. With a YouTube channel of 321K subscribers and 118M+ views, I understand what makes content perform — hooks, pacing, retention. I bring that same thinking to every project.
             </p>
-            <div class="about-signature">
+            <div class="about-signature" data-setting="about_name_val">
               Shivam Jaiswal
             </div>
           </div>
@@ -493,7 +494,7 @@ function craftHighConvertingAds() {
                 <div class="info-icon" data-edit-icon="info1_icon">👤</div>
                 <div class="info-content">
                   <span class="info-label">Name</span>
-                  <span class="info-val">Shivam Jaiswal</span>
+                  <span class="info-val" data-setting="about_name_val">Shivam Jaiswal</span>
                 </div>
               </div>
 
@@ -622,7 +623,7 @@ function craftHighConvertingAds() {
         <div class="footer-grid">
           <div class="footer-brand">
             <a href="#" class="brand-logo">
-              <span class="logo-icon">▲</span> SHIVAM<span class="text-orange">JAISWAL</span>
+              <span class="logo-icon">▲</span> <span data-setting="brand_first">SHIVAM</span><span class="text-orange" data-setting="brand_last">JAISWAL</span>
             </a>
             <p data-setting="footer_tagline">Crafting cinematic AI videos & high-impact edits that convert.</p>
           </div>
@@ -644,7 +645,7 @@ function craftHighConvertingAds() {
               <a href="https://www.youtube.com/@p4prime" data-edit-link="link_youtube" target="_blank" rel="noopener noreferrer" class="social-link" title="YouTube">YT</a>
               <a href="https://www.instagram.com/shivamjaiswaladp?igsi=aXZjaXFhYmw3bnR4" data-edit-link="link_instagram" target="_blank" rel="noopener noreferrer" class="social-link" title="Instagram">IG</a>
               <a href="https://www.fiverr.com/s/xrdeeD4" data-edit-link="link_fiverr" target="_blank" rel="noopener noreferrer" class="social-link" title="Fiverr">
-                <img data-edit-img="img_fiverr_logo" src="images/fiverr-logo.png" alt="Fiverr" class="footer-fiverr-img" loading="lazy" decoding="async">
+                <img data-edit-img="img_fiverr_logo" src="images/fiverr-logo.png" width="554" height="554" alt="Fiverr" class="footer-fiverr-img" loading="lazy" decoding="async">
               </a>
               <a href="https://wa.me/916267031972" data-edit-link="link_whatsapp" target="_blank" rel="noopener noreferrer" class="social-link" title="WhatsApp">WA</a>
             </div>
@@ -653,10 +654,10 @@ function craftHighConvertingAds() {
         </div>
 
         <div class="footer-bottom">
-          <p id="footer-copyright-trigger" style="user-select: none;">© 2026 Shivam Jaiswal. All rights reserved.</p>
+          <p id="footer-copyright-trigger" data-setting="copyright_text" style="user-select: none;">© 2026 Shivam Jaiswal. All rights reserved.</p>
           <p class="footer-creator-credit" id="footer-creator-credit" style="user-select: none;">
-            Website by <strong class="text-orange">Shivam Jaiswal</strong> • Want a portfolio site like this?
-            <a href="https://forms.gle/PXYL1KHZ3kTU4mQo9" id="creator-order-link" class="creator-order-link" target="_blank" rel="noopener noreferrer">Get Yours Built ↗</a>
+            Website created by <strong class="text-orange">Shivam Jaiswal</strong> • Want a site like this?
+            <a href="https://forms.gle/PXYL1KHZ3kTU4mQo9" id="creator-order-link" class="creator-order-link" target="_blank" rel="noopener noreferrer">Get Yours ↗</a>
           </p>
         </div>
       </div>
@@ -687,7 +688,7 @@ function craftHighConvertingAds() {
           <!-- Hardcoded Modal Project Cards (Fallback & Instant Render - All Projects) -->
           <div class="project-card modal-project-card" data-id="1" data-category="ai-video editing" data-youtube-id="H0g3pCASyz4">
             <div class="project-thumb">
-              <img src="images/ai-commercial-1.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/H0g3pCASyz4/hqdefault.jpg'" alt="Ai Commercial Reel For vintage combo brand | info reel.">
+              <img src="images/ai-commercial-1.webp" width="1672" height="941" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/H0g3pCASyz4/hqdefault.jpg'" alt="Ai Commercial Reel For vintage combo brand | info reel.">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -700,7 +701,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="2" data-category="ai-video editing" data-youtube-id="cIppQuO4TdE">
             <div class="project-thumb">
-              <img src="images/ai-commercial-2.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/cIppQuO4TdE/hqdefault.jpg'" alt="Talking head simple Reel">
+              <img src="images/ai-commercial-2.webp" width="1672" height="941" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/cIppQuO4TdE/hqdefault.jpg'" alt="Talking head simple Reel">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -713,7 +714,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="3" data-category="ai-video scripting editing" data-youtube-id="VJKznoS4TIo">
             <div class="project-thumb">
-              <img src="https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/VJKznoS4TIo/hqdefault.jpg'" alt="WhatsApp AI Cinematic Short Film">
+              <img src="https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg" width="1280" height="720" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/VJKznoS4TIo/hqdefault.jpg'" alt="WhatsApp AI Cinematic Short Film">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -726,7 +727,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="4" data-category="motion editing" data-youtube-id="aNH3TN466LU">
             <div class="project-thumb">
-              <img src="https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/aNH3TN466LU/hqdefault.jpg'" alt="NEW KMR App Walkthrough &amp; Tutorial">
+              <img src="https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg" width="1280" height="720" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/aNH3TN466LU/hqdefault.jpg'" alt="NEW KMR App Walkthrough &amp; Tutorial">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -739,7 +740,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="5" data-category="ai-video scripting editing" data-youtube-id="ovGpENKV_Yc">
             <div class="project-thumb">
-              <img src="images/scholarship-promotion-ai.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/ovGpENKV_Yc/hqdefault.jpg'" alt="Scholarship Promotion — AI Short Film">
+              <img src="images/scholarship-promotion-ai.webp" width="1024" height="575" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/ovGpENKV_Yc/hqdefault.jpg'" alt="Scholarship Promotion — AI Short Film">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -752,7 +753,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="6" data-category="ai-video editing" data-youtube-id="ZQwVLIkF0cQ">
             <div class="project-thumb">
-              <img src="images/gig-showreel.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/ZQwVLIkF0cQ/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service">
+              <img src="images/gig-showreel.webp" width="1672" height="941" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/ZQwVLIkF0cQ/hqdefault.jpg'" alt="Why Ai commercial is important for you? About my service">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -765,7 +766,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="7" data-category="motion editing ai-video" data-youtube-id="HRAMQcXxt9I">
             <div class="project-thumb">
-              <img src="https://img.youtube.com/vi/HRAMQcXxt9I/maxresdefault.jpg" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/HRAMQcXxt9I/hqdefault.jpg'" alt="Complete App Masterclass &amp; Motion Design">
+              <img src="https://img.youtube.com/vi/HRAMQcXxt9I/maxresdefault.jpg" width="1280" height="720" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/HRAMQcXxt9I/hqdefault.jpg'" alt="Complete App Masterclass &amp; Motion Design">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -778,7 +779,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="8" data-category="ai-video editing" data-youtube-id="ckwfOdij-uQ">
             <div class="project-thumb">
-              <img src="https://img.youtube.com/vi/ckwfOdij-uQ/maxresdefault.jpg" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/ckwfOdij-uQ/hqdefault.jpg'" alt="High-Converting AI Commercial Showreel">
+              <img src="https://img.youtube.com/vi/ckwfOdij-uQ/maxresdefault.jpg" width="1280" height="720" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/ckwfOdij-uQ/hqdefault.jpg'" alt="High-Converting AI Commercial Showreel">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -791,7 +792,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="9" data-category="ai-video scripting editing" data-youtube-id="RmndE-qelJ8">
             <div class="project-thumb">
-              <img src="images/kjsst-mobile-finance.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/RmndE-qelJ8/hqdefault.jpg'" alt="KJSST Mobile Finance — AI Short Film">
+              <img src="images/kjsst-mobile-finance.webp" width="1024" height="576" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/RmndE-qelJ8/hqdefault.jpg'" alt="KJSST Mobile Finance — AI Short Film">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -804,7 +805,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="10" data-category="motion editing" data-youtube-id="XOiF_tvb0xo">
             <div class="project-thumb">
-              <img src="images/breaking-bad-montage.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/XOiF_tvb0xo/hqdefault.jpg'" alt="Breaking Bad Inspired Fashion Montage">
+              <img src="images/breaking-bad-montage.webp" width="1024" height="576" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/XOiF_tvb0xo/hqdefault.jpg'" alt="Breaking Bad Inspired Fashion Montage">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -817,7 +818,7 @@ function craftHighConvertingAds() {
 
           <div class="project-card modal-project-card" data-id="11" data-category="ai-video editing" data-youtube-id="bACz4j1bdJg">
             <div class="project-thumb">
-              <img src="images/kmr-wholesale.webp" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/bACz4j1bdJg/hqdefault.jpg'" alt="Offline vs Online Shopping — KMR Commercial">
+              <img src="images/kmr-wholesale.webp" width="1024" height="576" loading="lazy" decoding="async" onerror="this.src='https://img.youtube.com/vi/bACz4j1bdJg/hqdefault.jpg'" alt="Offline vs Online Shopping — KMR Commercial">
               <div class="play-overlay"><span class="play-btn">▶</span></div>
             </div>
             <div class="project-body">
@@ -1223,12 +1224,22 @@ function craftHighConvertingAds() {
       <div class="visual-toolbar-actions">
         <button type="button" id="ve-open-videos-btn" class="ve-btn ve-btn-ghost">🎬 Videos</button>
         <button type="button" id="ve-open-media-btn" class="ve-btn ve-btn-ghost">🖼 Logos &amp; Links</button>
+        <button type="button" id="ve-open-theme-btn" class="ve-btn ve-btn-ghost" title="Change entire website color tone">🎨 Theme</button>
         <button type="button" id="ve-toggle-lock-btn" class="ve-btn ve-btn-ghost" title="Toggle Watch-to-Unlock Pricing">🔒 Pricing Lock: <strong id="ve-lock-state">Yes</strong></button>
         <button type="button" id="ve-reset-saved-btn" class="ve-btn ve-btn-ghost" title="Undo unsaved edits and restore last saved layout">↩️ Reset</button>
         <button type="button" id="ve-save-publish-btn" class="ve-btn ve-btn-primary">💾 SAVE &amp; PUBLISH</button>
         <button type="button" id="ve-exit-btn" class="ve-btn ve-btn-danger">🚪 Exit</button>
       </div>
     </div>
+  </div>
+
+  <!-- Visual Theme Color Swatch Picker Popover -->
+  <div id="visual-theme-picker" class="visual-theme-picker" role="dialog" aria-label="Choose Site Theme Color">
+    <div class="vip-header">
+      <span>🎨 Choose Website Theme</span>
+      <button type="button" id="vtp-close-btn" class="vip-close" aria-label="Close theme picker">✕</button>
+    </div>
+    <div class="vtp-grid" id="vtp-grid"></div>
   </div>
 
   <!-- Visual Feedback / Limit Toast Notification -->
@@ -1261,7 +1272,7 @@ function craftHighConvertingAds() {
       </div>
       <div class="admin-dashboard-view">
         <div class="admin-locked-banner">
-          🔒 <strong>Name, Copyright &amp; Hero Theme Photos</strong> stay intact. Note: Showreel video thumbnails are edited inside <strong>🎬 Videos</strong>.
+          🔒 Only the <strong>Footer Credit</strong> stays locked. Name, Brand, Copyright, Videos &amp; Color Theme are all editable! Note: Showreel video thumbnails are edited inside <strong>🎬 Videos</strong>.
         </div>
 
         <!-- Category 1: Find Me On & Follow Me On -->
@@ -1302,6 +1313,6 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=10.9"></script>
+  <script src="script.js?v=11.1"></script>
 </body>
 </html>

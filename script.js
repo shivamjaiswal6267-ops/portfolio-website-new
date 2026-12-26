@@ -79,10 +79,10 @@
       }
     });
 
-    // Safety timeout to dismiss preloader after 750ms max
+    // Safety timeout to dismiss preloader (faster on mobile, 750ms max on desktop)
     setTimeout(() => {
       dismissPreloader();
-    }, 750);
+    }, isMobile ? 350 : 750);
   }
 
   function dismissPreloader() {
@@ -94,7 +94,7 @@
 
     setTimeout(() => {
       if (preloader) preloader.classList.add('loaded');
-    }, 300);
+    }, isMobile ? 80 : 300);
   }
 
   // =========================================================================
@@ -141,7 +141,8 @@
 
       if (faceImg) {
         faceImg.style.transform = `translate(-50%, -50%) scale(${breathScale.toFixed(4)}) translateZ(0)`;
-        faceImg.style.filter = `contrast(1.08) brightness(1.03) drop-shadow(0 0 ${glowSpread.toFixed(1)}px rgba(255, 69, 0, ${glowOpacity.toFixed(2)}))`;
+        const ac = window._activeThemeRgb || '255, 69, 0';
+        faceImg.style.filter = `contrast(1.08) brightness(1.03) drop-shadow(0 0 ${glowSpread.toFixed(1)}px rgba(${ac}, ${glowOpacity.toFixed(2)}))`;
       }
 
       // 3. Particles canvas subtle background shift
@@ -233,13 +234,8 @@
         this.alphaSpeed = Math.random() * 0.015 + 0.005;
         this.alphaDirection = Math.random() > 0.5 ? 1 : -1;
 
-        const colors = [
-          'rgba(255, 69, 0, ',    // Vibrant orange
-          'rgba(255, 140, 0, ',   // Dark orange/amber
-          'rgba(255, 180, 50, ',  // Gold glow
-          'rgba(255, 255, 255, '  // Sparkling white
-        ];
-        this.colorPrefix = colors[Math.floor(Math.random() * colors.length)];
+        // Keep ~25% crisp white sparkles; the rest dynamically follow the active theme color
+        this.isWhiteParticle = Math.random() > 0.75;
       }
 
       update() {
@@ -271,9 +267,12 @@
       draw() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `${this.colorPrefix}${this.alpha.toFixed(2)})`;
+        const rgb = window._activeThemeRgb || '255, 69, 0';
+        ctx.fillStyle = this.isWhiteParticle
+          ? `rgba(255, 255, 255, ${this.alpha.toFixed(2)})`
+          : `rgba(${rgb}, ${this.alpha.toFixed(2)})`;
         ctx.shadowBlur = this.radius * 3.5;
-        ctx.shadowColor = 'rgba(255, 69, 0, 0.7)';
+        ctx.shadowColor = `rgba(${rgb}, 0.7)`;
         ctx.fill();
       }
     }
@@ -875,10 +874,8 @@
     const idxValue = headers.findIndex(h => h === 'value' || h.includes('value'));
     if (idxKey === -1 || idxValue === -1) return null;
 
-    // Anti-resale lock: never allow Main Name or copyright to be overridden from the Sheet
-    const lockedKeys = new Set([
-      'name', 'main_name', 'brand_name', 'copyright'
-    ]);
+    // Only creator credit stays locked (not bound to data-setting); Name, Brand & Copyright are editable!
+    const lockedKeys = new Set(['creator_credit']);
 
     const settings = {};
     dataRows.forEach(row => {
@@ -898,13 +895,17 @@
     if (!settings || typeof settings !== 'object') return;
     window.portfolioSettings = Object.assign({}, window.portfolioSettings || {}, settings);
 
-    const lockedKeys = new Set(['name', 'main_name', 'brand_name', 'copyright', 'img_hero_bg', 'img_hero_face']);
+    const lockedKeys = new Set(['creator_credit']);
     const setElementsText = (key, text) => {
       if (text === undefined || text === null || text === '' || lockedKeys.has(key)) return;
       document.querySelectorAll(`[data-setting="${key}"]`).forEach(el => {
         el.textContent = text;
       });
     };
+
+    if (settings.site_theme && typeof window.applySiteTheme === 'function') {
+      window.applySiteTheme(settings.site_theme);
+    }
 
     if (typeof window.hydrateDynamicSectionsFromSettings === 'function') {
       window.hydrateDynamicSectionsFromSettings(window.portfolioSettings);
@@ -2015,6 +2016,8 @@
   }
 
   window.addEventListener('resize', initLenisScroll, { passive: true });
+  window.addEventListener('DOMContentLoaded', initLenisScroll, { once: true });
+  window.addEventListener('load', initLenisScroll, { once: true });
 
   // Start initialization
   initPreloader();
@@ -2190,7 +2193,29 @@
       }, { passive: true });
     });
 
-    const LOCKED_KEYS = new Set(['name', 'main_name', 'brand_name', 'copyright', 'img_hero_bg', 'img_hero_face']);
+    // Only creator credit stays locked; Name, Brand, Copyright & Theme Photos are editable
+    const LOCKED_KEYS = new Set(['creator_credit']);
+
+    const SITE_THEME_PRESETS = [
+      { id: 'orange', name: 'Ember Orange', color: '#ff4500', rgb: '255, 69, 0' },
+      { id: 'blue', name: 'Electric Blue', color: '#3b82f6', rgb: '59, 130, 246' },
+      { id: 'purple', name: 'Cyber Purple', color: '#a855f7', rgb: '168, 85, 247' },
+      { id: 'emerald', name: 'Emerald Green', color: '#10b981', rgb: '16, 185, 129' },
+      { id: 'crimson', name: 'Crimson Red', color: '#ef4444', rgb: '239, 68, 68' },
+      { id: 'cyan', name: 'Neon Cyan', color: '#06b6d4', rgb: '6, 182, 212' },
+      { id: 'gold', name: 'Royal Gold', color: '#f59e0b', rgb: '245, 158, 11' },
+      { id: 'rose', name: 'Sunset Rose', color: '#f43f5e', rgb: '244, 63, 94' }
+    ];
+
+    window.applySiteTheme = function(themeId) {
+      const valid = SITE_THEME_PRESETS.find(t => t.id === String(themeId || '').trim().toLowerCase()) || SITE_THEME_PRESETS[0];
+      document.documentElement.setAttribute('data-theme', valid.id);
+      window._activeThemeRgb = valid.rgb;
+      window.portfolioSettings.site_theme = valid.id;
+      document.querySelectorAll('#vtp-grid .vtp-swatch-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-theme-pick') === valid.id);
+      });
+    };
     const LIMITS = {
       categories: { min: 2, max: 8 }, // includes 'All Work'
       services: { min: 2, max: 8 },
@@ -2324,6 +2349,12 @@
     };
 
     const CHAR_LIMITS = {
+      brand_first: 16,
+      brand_last: 16,
+      hero_first_name: 20,
+      hero_last_name: 20,
+      about_name_val: 40,
+      copyright_text: 80,
       tool_badge: 6,
       experience_years: 10,
       time_year: 14,
@@ -3114,6 +3145,9 @@
 
       renderAllProjects(window.projectsData);
       applyPortfolioSettings(deepClone(lastSavedSnapshot.settings));
+      if (typeof window.applySiteTheme === 'function') {
+        window.applySiteTheme((lastSavedSnapshot.settings && lastSavedSnapshot.settings.site_theme) || 'orange');
+      }
       syncEditableDomFlags();
       setVisualStatus('Restored to last saved layout ✅');
       showVisualToast('Reset complete — restored last saved layout ✅');
@@ -3609,6 +3643,8 @@
 
     function exitVisualEditMode() {
       hideIconPicker();
+      const tp = document.getElementById('visual-theme-picker');
+      if (tp) tp.classList.remove('active');
       if (mediaModal) mediaModal.classList.remove('active');
       document.body.classList.remove('is-visual-edit-mode');
       syncEditableDomFlags();
@@ -4360,9 +4396,64 @@
         });
     }
 
-    if (veVideosBtn) veVideosBtn.addEventListener('click', () => openAdminModal(true));
-    if (veMediaBtn) veMediaBtn.addEventListener('click', openVisualMediaModal);
+    if (veVideosBtn) veVideosBtn.addEventListener('click', () => { hideThemePicker(); openAdminModal(true); });
+    if (veMediaBtn) veMediaBtn.addEventListener('click', () => { hideThemePicker(); openVisualMediaModal(); });
     if (veResetBtn) veResetBtn.addEventListener('click', restoreLastSavedLayout);
+
+    // Theme Color Swatch Picker Wiring
+    const veThemeBtn = document.getElementById('ve-open-theme-btn');
+    const themePicker = document.getElementById('visual-theme-picker');
+    const vtpGrid = document.getElementById('vtp-grid');
+    const vtpCloseBtn = document.getElementById('vtp-close-btn');
+    if (themePicker && themePicker.parentElement !== document.body) {
+      document.body.appendChild(themePicker);
+    }
+    if (vtpGrid && !vtpGrid.dataset.rendered) {
+      const currentTheme = (window.portfolioSettings && window.portfolioSettings.site_theme) || 'orange';
+      vtpGrid.innerHTML = SITE_THEME_PRESETS.map(t => `
+        <button type="button" class="vtp-swatch-btn${t.id === currentTheme ? ' is-active' : ''}" data-theme-pick="${t.id}">
+          <span class="vtp-dot" style="background: ${t.color};"></span>
+          <span>${escapeHtml(t.name)}</span>
+        </button>
+      `).join('');
+      vtpGrid.dataset.rendered = '1';
+    }
+    const hideThemePicker = () => {
+      if (themePicker) themePicker.classList.remove('active');
+    };
+    if (veThemeBtn && themePicker) {
+      veThemeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        hideIconPicker();
+        if (themePicker.classList.contains('active')) {
+          hideThemePicker();
+          return;
+        }
+        const rect = veThemeBtn.getBoundingClientRect();
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - 280);
+        const top = Math.min(rect.bottom + 8, window.innerHeight - 240);
+        themePicker.style.left = `${left}px`;
+        themePicker.style.top = `${top}px`;
+        themePicker.classList.add('active');
+      });
+    }
+    if (vtpCloseBtn) vtpCloseBtn.addEventListener('click', hideThemePicker);
+    if (vtpGrid) {
+      vtpGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-theme-pick]');
+        if (!btn) return;
+        const picked = btn.getAttribute('data-theme-pick');
+        window.applySiteTheme(picked);
+        setVisualStatus(`Theme changed -> ${picked.toUpperCase()} (click SAVE & PUBLISH 💾)`);
+        showVisualToast(`Theme set to ${picked.toUpperCase()} 🎨`);
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (themePicker && themePicker.classList.contains('active') && !e.target.closest('#visual-theme-picker') && !e.target.closest('#ve-open-theme-btn')) {
+        hideThemePicker();
+      }
+    });
 
     if (veToggleLockBtn) {
       veToggleLockBtn.addEventListener('click', () => {
@@ -4389,6 +4480,7 @@
       let tapCount = 0;
       let tapTimer = null;
       copyrightTrigger.addEventListener('click', () => {
+        if (document.body.classList.contains('is-visual-edit-mode')) return;
         tapCount++;
         clearTimeout(tapTimer);
         if (tapCount >= 5) {
@@ -4643,7 +4735,7 @@
         pObserver.disconnect();
         triggerHeroOnce();
         runAfterPreloader.forEach(fn => fn());
-      }, 950);
+      }, isMobile ? 550 : 950);
     }
 
     // 2. Smooth One-Time Number Count-Up (works with 321K+, 118M+, 4+, 100%, decimals, etc.)
