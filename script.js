@@ -5451,13 +5451,22 @@
         pricingWidgetEl.style.setProperty('--hero-delay', '120ms');
         const playPricingOnce = () => {
           if (pricingWidgetEl.classList.contains('is-playing') || pricingWidgetEl.classList.contains('reveal-done')) return;
-          pricingWidgetEl.classList.add('is-playing');
-          setTimeout(() => {
+          let finished = false;
+          const finishPricingReveal = () => {
+            if (finished) return;
+            finished = true;
             pricingWidgetEl.classList.add('reveal-done');
             pricingWidgetEl.classList.remove('is-playing');
             pricingWidgetEl.style.removeProperty('--hero-dur');
             pricingWidgetEl.style.removeProperty('--hero-delay');
-          }, 1200);
+          };
+          pricingWidgetEl.addEventListener('animationend', (ev) => {
+            if (ev.target === pricingWidgetEl && ev.animationName === 'heroHudCardIn') {
+              finishPricingReveal();
+            }
+          });
+          pricingWidgetEl.classList.add('is-playing');
+          setTimeout(finishPricingReveal, 1600);
         };
         if ('IntersectionObserver' in window) {
           runAfterPreloader.push(() => {

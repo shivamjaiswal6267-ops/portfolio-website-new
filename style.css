@@ -3557,6 +3557,14 @@ body {
     overflow-y: auto !important;
   }
 
+  #pricing-modal .pricing-cards-grid {
+    grid-template-columns: 1fr !important;
+    padding: 14px 4px 24px 4px !important;
+    gap: 16px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
   #pricing-modal .pricing-card,
   .pricing-card {
     background: #1a1a22 !important;
@@ -3564,6 +3572,10 @@ body {
     transform: none !important;
     transition: border-color 0.2s ease !important;
     will-change: auto !important;
+    padding: 18px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
   }
 
   .project-card,
@@ -4878,15 +4890,11 @@ body.is-visual-edit-mode .ve-contact-services-editor.ve-edit-only {
 @keyframes heroHudCardIn {
   0% {
     opacity: 0;
-    transform: translate3d(38px, 14px, 0) rotate(2.2deg) scale(0.96);
-  }
-  68% {
-    opacity: 1;
-    transform: translate3d(-3px, -2px, 0) rotate(-0.4deg) scale(1.01);
+    transform: translate3d(0, 20px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
