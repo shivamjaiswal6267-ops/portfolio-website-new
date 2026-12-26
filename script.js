@@ -1875,11 +1875,14 @@
 
     function openPricingModal() {
       if (!pricingModal) return;
-      pricingModal.classList.add('active');
-      pricingModal.style.display = 'flex';
-      pricingModal.style.opacity = '1';
-      pricingModal.style.visibility = 'visible';
-      pricingModal.style.pointerEvents = 'auto';
+      pricingModal.style.display = '';
+      pricingModal.style.opacity = '';
+      pricingModal.style.visibility = '';
+      pricingModal.style.pointerEvents = '';
+      // Trigger smooth CSS fade + slide-up animation cleanly on next frame
+      requestAnimationFrame(() => {
+        pricingModal.classList.add('active');
+      });
       lockBodyScroll();
       if (lenisInstance) lenisInstance.stop();
       if (window.gtag) gtag('event', 'pricing_view', { event_category: 'Engagement' });

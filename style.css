@@ -3134,6 +3134,21 @@ body {
   pointer-events: auto !important;
 }
 
+@keyframes pricingModalIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+#pricing-modal.modal-overlay.active .modal-container {
+  animation: pricingModalIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Disable default rotating border overlays to prevent pseudo-mask clipping */
 #pricing-modal .modal-container::before,
 #pricing-modal .modal-container::after {
@@ -3519,10 +3534,13 @@ body {
     -webkit-backdrop-filter: none !important;
   }
 
-  /* Fix Adreno/Poco F6 sliced cards inside scrollable Pricing & other modals */
+  /* Fix Adreno/Poco F6 sliced cards & crisp rounded frame inside Pricing & other modals */
   .modal-overlay,
   #pricing-modal.modal-overlay {
     background: rgba(4, 4, 7, 0.94) !important;
+    padding: 16px !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 
   #pricing-modal .modal-container,
@@ -3530,8 +3548,12 @@ body {
   .modal-container {
     background: #121216 !important;
     box-shadow: none !important;
-    transform: none !important;
     will-change: auto !important;
+    max-height: 86vh !important;
+    max-height: 86dvh !important;
+    border-radius: 20px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
   }
 
   #pricing-modal .pricing-card,
