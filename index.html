@@ -35,7 +35,7 @@
   <link rel="preload" as="image" href="images/hero-face.webp" fetchpriority="high">
   <link rel="preload" as="image" href="images/gig-showreel.webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="style.css?v=8.1">
+  <link rel="stylesheet" href="style.css?v=8.2">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LH2MZ0TRB6"></script>
   <script>
@@ -1225,6 +1225,7 @@ function craftHighConvertingAds() {
         <button type="button" id="ve-open-videos-btn" class="ve-btn ve-btn-ghost">🎬 Videos</button>
         <button type="button" id="ve-open-media-btn" class="ve-btn ve-btn-ghost">🖼 Logos &amp; Links</button>
         <button type="button" id="ve-open-theme-btn" class="ve-btn ve-btn-ghost" title="Change entire website color tone">🎨 Theme</button>
+        <button type="button" id="ve-open-cv-btn" class="ve-btn ve-btn-ghost" title="Owner Only: Generate PDF &amp; Word Resume/CV">📄 CV</button>
         <button type="button" id="ve-toggle-lock-btn" class="ve-btn ve-btn-ghost" title="Toggle Watch-to-Unlock Pricing">🔒 Pricing Lock: <strong id="ve-lock-state">Yes</strong></button>
         <button type="button" id="ve-reset-saved-btn" class="ve-btn ve-btn-ghost" title="Undo unsaved edits and restore last saved layout">↩️ Reset</button>
         <button type="button" id="ve-save-publish-btn" class="ve-btn ve-btn-primary">💾 SAVE &amp; PUBLISH</button>
@@ -1313,6 +1314,83 @@ function craftHighConvertingAds() {
     </div>
   </div>
 
-  <script src="script.js?v=11.1"></script>
+  <!-- Owner-Only Auto Resume / CV Generator Modal (PDF & Editable Word) -->
+  <div id="visual-cv-modal" class="modal-overlay" data-lenis-prevent>
+    <div class="modal-container glass-panel admin-modal-container cv-modal-container" data-lenis-prevent>
+      <div class="modal-header-sticky">
+        <div class="modal-header">
+          <div>
+            <span class="section-tag text-orange">OWNER ONLY • AUTO CV BUILDER</span>
+            <h2 class="modal-title">Resume / CV Generator</h2>
+          </div>
+          <button class="modal-close-btn" id="close-visual-cv-btn" aria-label="Close CV Generator">✕</button>
+        </div>
+      </div>
+      <div class="admin-dashboard-view">
+        <div class="admin-locked-banner">
+          🔒 Only visible inside <strong>Live Edit Mode</strong> (visitors cannot see or generate this). Auto-fills your live portfolio details into a clean, ATS-friendly A4 Resume.
+        </div>
+
+        <div class="cv-builder-layout">
+          <!-- Left Controls -->
+          <div class="cv-controls-panel">
+            <div class="admin-card-box">
+              <h4 class="admin-box-title">✨ Optional Extra Details</h4>
+              <div class="admin-field" style="margin-bottom: 10px;">
+                <label for="cv-education-input">Education (Optional)</label>
+                <textarea id="cv-education-input" class="form-input" rows="2" placeholder="e.g. B.A. / B.Tech — University Name (2021–2024)"></textarea>
+              </div>
+              <div class="admin-field" style="margin-bottom: 10px;">
+                <label for="cv-languages-input">Languages (Optional)</label>
+                <input type="text" id="cv-languages-input" class="form-input" placeholder="e.g. English, Hindi">
+              </div>
+              <div class="admin-field" style="margin-bottom: 10px;">
+                <label for="cv-custom-role-input">Target Role / Title (Optional Override)</label>
+                <input type="text" id="cv-custom-role-input" class="form-input" placeholder="Blank = uses your website role">
+              </div>
+              <div class="admin-field">
+                <label for="cv-max-projects-select">Selected Projects to Include</label>
+                <select id="cv-max-projects-select" class="form-input">
+                  <option value="0">None</option>
+                  <option value="3">Top 3 Projects</option>
+                  <option value="5" selected>Top 5 Projects</option>
+                  <option value="8">Top 8 Projects</option>
+                  <option value="99">All Projects</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-card-box">
+              <h4 class="admin-box-title">⚙️ Sections &amp; Style</h4>
+              <label class="cv-check-row"><input type="checkbox" id="cv-inc-stats" checked> <span>Achievements &amp; Stats</span></label>
+              <label class="cv-check-row"><input type="checkbox" id="cv-inc-skills" checked> <span>Tools &amp; Software</span></label>
+              <label class="cv-check-row"><input type="checkbox" id="cv-inc-services" checked> <span>Services / Expertise</span></label>
+              <label class="cv-check-row"><input type="checkbox" id="cv-inc-timeline" checked> <span>Experience Timeline</span></label>
+              <label class="cv-check-row"><input type="checkbox" id="cv-inc-projects" checked> <span>Portfolio Projects (Clickable Links)</span></label>
+              <label class="cv-check-row"><input type="checkbox" id="cv-inc-socials" checked> <span>Social &amp; Profile Links</span></label>
+              <label class="cv-check-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);"><input type="checkbox" id="cv-use-theme" checked> <span>Use Site Theme Accent Color</span></label>
+            </div>
+
+            <div class="cv-export-actions">
+              <button type="button" id="cv-download-pdf-btn" class="btn-primary cv-action-btn">📄 Download PDF (Print-Ready)</button>
+              <button type="button" id="cv-download-docx-btn" class="ve-btn ve-btn-ghost cv-action-btn cv-docx-btn">📝 Download Word (.docx Editable)</button>
+              <p class="cv-export-hint">Tip: PDF dialog me <strong>Destination → Save as PDF</strong> choose karein aur <em>Headers &amp; footers</em> off rakhein.</p>
+            </div>
+          </div>
+
+          <!-- Right Live A4 Preview -->
+          <div class="cv-preview-panel" data-lenis-prevent>
+            <div class="cv-preview-label">Live A4 Resume Preview</div>
+            <div id="cv-live-preview" class="cv-sheet"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Dedicated Print Container (Populated only when owner clicks Download PDF) -->
+  <div id="cv-print-root" class="cv-print-root" aria-hidden="true"></div>
+
+  <script src="script.js?v=11.2"></script>
 </body>
 </html>

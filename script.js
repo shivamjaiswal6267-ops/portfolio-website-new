@@ -3646,6 +3646,8 @@
       const tp = document.getElementById('visual-theme-picker');
       if (tp) tp.classList.remove('active');
       if (mediaModal) mediaModal.classList.remove('active');
+      const cvMod = document.getElementById('visual-cv-modal');
+      if (cvMod) cvMod.classList.remove('active');
       document.body.classList.remove('is-visual-edit-mode');
       syncEditableDomFlags();
       unlockBodyScroll();
@@ -4454,6 +4456,504 @@
         hideThemePicker();
       }
     });
+
+    // =========================================================================
+    // OWNER-ONLY AUTO RESUME / CV GENERATOR (PDF & LAZY-LOADED WORD .DOCX)
+    // Zero impact on normal visitors or initial PageSpeed load
+    // =========================================================================
+    const veCvBtn = document.getElementById('ve-open-cv-btn');
+    const cvModal = document.getElementById('visual-cv-modal');
+    const closeCvBtn = document.getElementById('close-visual-cv-btn');
+    const cvPreviewEl = document.getElementById('cv-live-preview');
+    const cvPrintRoot = document.getElementById('cv-print-root');
+    const cvEduInput = document.getElementById('cv-education-input');
+    const cvLangInput = document.getElementById('cv-languages-input');
+    const cvCustomRoleInput = document.getElementById('cv-custom-role-input');
+    const cvMaxProjectsSel = document.getElementById('cv-max-projects-select');
+    const cvPdfBtn = document.getElementById('cv-download-pdf-btn');
+    const cvDocxBtn = document.getElementById('cv-download-docx-btn');
+
+    const getCvSettingText = (key) => {
+      const domEl = document.querySelector(`[data-setting="${key}"]`);
+      if (domEl && !domEl.closest('#admin-dev-modal') && !domEl.closest('#visual-media-modal') && !domEl.closest('#visual-cv-modal')) {
+        const txt = (domEl.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt) return txt;
+      }
+      const sVal = window.portfolioSettings && window.portfolioSettings[key];
+      return sVal !== undefined && sVal !== null ? String(sVal).trim() : '';
+    };
+
+    const getCvAccentHex = (useTheme) => {
+      if (!useTheme) return '#111827';
+      const themeId = (window.portfolioSettings && window.portfolioSettings.site_theme) || document.documentElement.getAttribute('data-theme') || 'orange';
+      const match = SITE_THEME_PRESETS.find(t => t.id === themeId);
+      return match ? match.color : '#ff4500';
+    };
+
+    const collectCvData = () => {
+      const first = getCvSettingText('hero_first_name');
+      const last = getCvSettingText('hero_last_name');
+      const fullName = (`${first} ${last}`).trim() || getCvSettingText('about_name_val') || 'Portfolio Owner';
+      const customRole = cvCustomRoleInput ? cvCustomRoleInput.value.trim() : (window.portfolioSettings.cv_custom_role || '');
+      const role = customRole || getCvSettingText('hero_role') || 'Creative Professional';
+      const agencyLine = getCvSettingText('hero_agency_line');
+      const summary = getCvSettingText('about_bio') || getCvSettingText('hero_subtext') || getCvSettingText('hero_tagline');
+      const email = getCvSettingText('contact_email_val');
+      const phone = getCvSettingText('contact_phone_val');
+      const location = getCvSettingText('location_worldwide');
+      const website = /^https?:/i.test(window.location.href) ? `${window.location.origin}${window.location.pathname}` : '';
+
+      const incStats = !document.getElementById('cv-inc-stats') || document.getElementById('cv-inc-stats').checked;
+      const incSkills = !document.getElementById('cv-inc-skills') || document.getElementById('cv-inc-skills').checked;
+      const incServices = !document.getElementById('cv-inc-services') || document.getElementById('cv-inc-services').checked;
+      const incTimeline = !document.getElementById('cv-inc-timeline') || document.getElementById('cv-inc-timeline').checked;
+      const incProjects = !document.getElementById('cv-inc-projects') || document.getElementById('cv-inc-projects').checked;
+      const incSocials = !document.getElementById('cv-inc-socials') || document.getElementById('cv-inc-socials').checked;
+      const useTheme = !document.getElementById('cv-use-theme') || document.getElementById('cv-use-theme').checked;
+      const maxProjects = cvMaxProjectsSel ? Number(cvMaxProjectsSel.value) : 5;
+
+      const education = cvEduInput ? cvEduInput.value.trim() : (window.portfolioSettings.cv_education || '');
+      const languages = cvLangInput ? cvLangInput.value.trim() : (window.portfolioSettings.cv_languages || '');
+
+      const stats = incStats && Array.isArray(window.portfolioStats) ? window.portfolioStats.filter(s => s && (s.value || s.label)) : [];
+      const skills = incSkills && Array.isArray(window.portfolioTools) ? window.portfolioTools.map(t => (t && t.name ? String(t.name).trim() : '')).filter(Boolean) : [];
+      const services = incServices && Array.isArray(window.portfolioServices) ? window.portfolioServices.filter(s => s && s.title) : [];
+
+      let timeline = [];
+      if (incTimeline && Array.isArray(window.portfolioTimeline)) {
+        timeline = window.portfolioTimeline.filter(item => item && (item.year || item.title)).slice();
+        timeline.sort((a, b) => {
+          const ya = parseInt(String(a.year || '').match(/\d{4}/)?.[0] || '0', 10);
+          const yb = parseInt(String(b.year || '').match(/\d{4}/)?.[0] || '0', 10);
+          return yb - ya;
+        });
+      }
+
+      const rawProjects = Array.isArray(window.projectsData) && window.projectsData.length > 0 ? window.projectsData : (typeof defaultProjectsData !== 'undefined' ? defaultProjectsData : []);
+      const projects = incProjects && maxProjects > 0
+        ? rawProjects.filter(p => p && p.title).slice(0, maxProjects).map(p => ({
+            title: String(p.title || '').trim(),
+            category: String(p.category || '').trim(),
+            description: String(p.description || '').trim(),
+            url: p.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(String(p.youtubeId).trim())}` : ''
+          }))
+        : [];
+
+      const socials = incSocials && Array.isArray(window.portfolioSocialLinks)
+        ? window.portfolioSocialLinks.filter(s => s && s.url && String(s.url).trim() && String(s.url).trim().toLowerCase() !== 'none').map(s => {
+            const rawUrl = String(s.url).trim();
+            const safeUrl = /^(https?:|mailto:|tel:)/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+            const label = (typeof SOCIAL_PLATFORM_PRESETS !== 'undefined' && SOCIAL_PLATFORM_PRESETS[s.platform]) ? SOCIAL_PLATFORM_PRESETS[s.platform].label : (s.platform || 'Link');
+            return { label, url: safeUrl };
+          })
+        : [];
+
+      return {
+        fullName, role, agencyLine, summary, email, phone, location, website,
+        stats, skills, services, timeline, projects, socials,
+        education, languages, accentHex: getCvAccentHex(useTheme)
+      };
+    };
+
+    const buildCvInnerHtml = (d) => {
+      const contactParts = [];
+      if (d.location) contactParts.push(`<span>📍 ${escapeHtml(d.location)}</span>`);
+      if (d.phone) contactParts.push(`<a href="tel:${escapeHtml(d.phone.replace(/[^\d+]/g, ''))}">📞 ${escapeHtml(d.phone)}</a>`);
+      if (d.email) contactParts.push(`<a href="mailto:${escapeHtml(d.email)}">✉️ ${escapeHtml(d.email)}</a>`);
+      if (d.website) contactParts.push(`<a href="${escapeHtml(d.website)}" target="_blank" rel="noopener">🌐 ${escapeHtml(d.website.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</a>`);
+
+      const socialHtml = d.socials.length > 0
+        ? `<div class="cv-social-bar">${d.socials.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener"><strong>${escapeHtml(s.label)}:</strong> ${escapeHtml(s.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))}</a>`).join('')}</div>`
+        : '';
+
+      const statsHtml = d.stats.length > 0
+        ? `<div class="cv-section"><h3 class="cv-section-title">Key Highlights &amp; Impact</h3><div class="cv-stats-row">${d.stats.map(s => `<div class="cv-stat-pill"><strong>${escapeHtml(s.value || '')}</strong>${escapeHtml(s.label || '')}</div>`).join('')}</div></div>`
+        : '';
+
+      const skillsHtml = d.skills.length > 0
+        ? `<div class="cv-section"><h3 class="cv-section-title">Skills, Tools &amp; Software</h3><p class="cv-skills-text">${d.skills.map(sk => escapeHtml(sk)).join(' &nbsp;•&nbsp; ')}</p></div>`
+        : '';
+
+      const servicesHtml = d.services.length > 0
+        ? `<div class="cv-section"><h3 class="cv-section-title">Core Services</h3><ul class="cv-list">${d.services.map(svc => `<li><strong>${escapeHtml(svc.title || '')}</strong>${svc.desc ? ` — ${escapeHtml(svc.desc)}` : ''}</li>`).join('')}</ul></div>`
+        : '';
+
+      const timelineHtml = d.timeline.length > 0
+        ? `<div class="cv-section"><h3 class="cv-section-title">Experience &amp; Career Milestones</h3>${d.timeline.map(t => `<div class="cv-entry"><div class="cv-entry-head"><span class="cv-entry-title">${escapeHtml(t.title || '')}</span><span class="cv-entry-meta">${escapeHtml(t.year || '')}</span></div>${t.desc ? `<p class="cv-entry-desc">${escapeHtml(t.desc)}</p>` : ''}</div>`).join('')}</div>`
+        : '';
+
+      const projectsHtml = d.projects.length > 0
+        ? `<div class="cv-section"><h3 class="cv-section-title">Selected Portfolio Projects</h3>${d.projects.map(p => `<div class="cv-entry"><div class="cv-entry-head">${p.url ? `<a class="cv-entry-title cv-proj-link" href="${escapeHtml(p.url)}" target="_blank" rel="noopener">${escapeHtml(p.title)} ↗</a>` : `<span class="cv-entry-title">${escapeHtml(p.title)}</span>`}<span class="cv-entry-meta">${escapeHtml(p.category || '')}</span></div>${p.description ? `<p class="cv-entry-desc">${escapeHtml(p.description)}</p>` : ''}</div>`).join('')}</div>`
+        : '';
+
+      const extraBlocks = [];
+      if (d.education) extraBlocks.push(`<div><h3 class="cv-section-title">Education</h3><p class="cv-summary">${escapeHtml(d.education).replace(/\n/g, '<br>')}</p></div>`);
+      if (d.languages) extraBlocks.push(`<div><h3 class="cv-section-title">Languages</h3><p class="cv-summary">${escapeHtml(d.languages)}</p></div>`);
+      const extraHtml = extraBlocks.length > 0
+        ? `<div class="cv-section${extraBlocks.length === 2 ? ' cv-two-col-meta' : ''}">${extraBlocks.join('')}</div>`
+        : '';
+
+      return `
+        <div class="cv-header">
+          <h1 class="cv-name">${escapeHtml(d.fullName)}</h1>
+          <p class="cv-role">${escapeHtml(d.role)}</p>
+          ${d.agencyLine ? `<p class="cv-agency">${escapeHtml(d.agencyLine)}</p>` : ''}
+          <div class="cv-contact-bar">${contactParts.join('')}</div>
+          ${socialHtml}
+        </div>
+        ${d.summary ? `<div class="cv-section"><h3 class="cv-section-title">Professional Summary</h3><p class="cv-summary">${escapeHtml(d.summary)}</p></div>` : ''}
+        ${statsHtml}
+        ${skillsHtml}
+        ${servicesHtml}
+        ${timelineHtml}
+        ${projectsHtml}
+        ${extraHtml}
+      `;
+    };
+
+    const refreshCvPreview = () => {
+      if (!cvPreviewEl) return;
+      const d = collectCvData();
+      cvPreviewEl.style.setProperty('--cv-accent', d.accentHex);
+      cvPreviewEl.innerHTML = buildCvInnerHtml(d);
+    };
+
+    const syncCvInputsToSettings = () => {
+      window.portfolioSettings = window.portfolioSettings || {};
+      if (cvEduInput) window.portfolioSettings.cv_education = cvEduInput.value.trim();
+      if (cvLangInput) window.portfolioSettings.cv_languages = cvLangInput.value.trim();
+      if (cvCustomRoleInput) window.portfolioSettings.cv_custom_role = cvCustomRoleInput.value.trim();
+    };
+
+    const openCvModal = () => {
+      if (!document.body.classList.contains('is-visual-edit-mode') || !cvModal) return;
+      hideIconPicker();
+      hideThemePicker();
+      if (cvEduInput) cvEduInput.value = (window.portfolioSettings && window.portfolioSettings.cv_education) || '';
+      if (cvLangInput) cvLangInput.value = (window.portfolioSettings && window.portfolioSettings.cv_languages) || '';
+      if (cvCustomRoleInput) cvCustomRoleInput.value = (window.portfolioSettings && window.portfolioSettings.cv_custom_role) || '';
+      refreshCvPreview();
+      cvModal.classList.add('active');
+      lockBodyScroll();
+    };
+
+    const closeCvModal = () => {
+      if (cvModal) cvModal.classList.remove('active');
+      unlockBodyScroll();
+    };
+
+    const makeSafeCvFileName = (name, ext) => {
+      const clean = String(name || 'Resume').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48) || 'Resume';
+      return `${clean}_Resume.${ext}`;
+    };
+
+    const downloadCvPdf = () => {
+      if (!document.body.classList.contains('is-visual-edit-mode') || !cvPrintRoot) return;
+      const d = collectCvData();
+      cvPrintRoot.innerHTML = `<div class="cv-sheet" style="--cv-accent: ${escapeHtml(d.accentHex)};">${buildCvInnerHtml(d)}</div>`;
+      const prevTitle = document.title;
+      document.title = `${d.fullName} - Resume`;
+      document.body.classList.add('is-printing-cv');
+
+      let cleaned = false;
+      const cleanupPrint = () => {
+        if (cleaned) return;
+        cleaned = true;
+        document.body.classList.remove('is-printing-cv');
+        document.title = prevTitle;
+        cvPrintRoot.innerHTML = '';
+        window.removeEventListener('afterprint', cleanupPrint);
+      };
+      window.addEventListener('afterprint', cleanupPrint);
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanupPrint, 1800);
+      }, 120);
+    };
+
+    let docxLoaderPromise = null;
+    const loadDocxLibrary = () => {
+      if (window.docx && window.docx.Document && window.docx.Packer) return Promise.resolve(window.docx);
+      if (docxLoaderPromise) return docxLoaderPromise;
+      docxLoaderPromise = new Promise((resolve, reject) => {
+        const sc = document.createElement('script');
+        sc.src = 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js';
+        sc.async = true;
+        const timer = setTimeout(() => reject(new Error('DOCX CDN timeout')), 9000);
+        sc.onload = () => {
+          clearTimeout(timer);
+          if (window.docx && window.docx.Document) resolve(window.docx);
+          else reject(new Error('DOCX global unavailable'));
+        };
+        sc.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error('DOCX CDN failed'));
+        };
+        document.head.appendChild(sc);
+      });
+      return docxLoaderPromise;
+    };
+
+    const triggerBlobDownload = (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        a.remove();
+        URL.revokeObjectURL(url);
+      }, 400);
+    };
+
+    const downloadWordDocFallback = (d) => {
+      const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(d.fullName)} - Resume</title>
+        <style>
+          body{font-family:Calibri,Arial,sans-serif;color:#1f2937;font-size:10.5pt;line-height:1.4;margin:24px;}
+          h1{font-size:20pt;margin:0;color:#111827;}
+          .cv-role{color:${escapeHtml(d.accentHex)};font-weight:bold;text-transform:uppercase;margin:2px 0 4px;}
+          .cv-header{border-bottom:2pt solid ${escapeHtml(d.accentHex)};padding-bottom:8px;margin-bottom:12px;}
+          .cv-section-title{color:${escapeHtml(d.accentHex)};font-size:9.5pt;text-transform:uppercase;border-bottom:0.75pt solid #d1d5db;padding-bottom:2px;margin:12px 0 5px;}
+          .cv-entry-head{margin-top:4px;}
+          .cv-entry-title{font-weight:bold;color:#111827;}
+          .cv-entry-meta{color:${escapeHtml(d.accentHex)};font-size:9pt;margin-left:8px;}
+          .cv-entry-desc,.cv-summary{margin:2px 0 6px;color:#374151;}
+          a{color:#111827;text-decoration:none;}
+          .cv-stat-pill{display:inline-block;margin-right:12px;margin-bottom:4px;}
+          .cv-contact-bar span,.cv-contact-bar a,.cv-social-bar a{margin-right:10px;font-size:9.5pt;}
+        </style></head><body>${buildCvInnerHtml(d)}</body></html>`;
+      const blob = new Blob(['\ufeff', htmlDoc], { type: 'application/msword;charset=utf-8' });
+      triggerBlobDownload(blob, makeSafeCvFileName(d.fullName, 'doc'));
+    };
+
+    const downloadCvDocx = async () => {
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
+      const d = collectCvData();
+      const origLabel = cvDocxBtn ? cvDocxBtn.textContent : '';
+      if (cvDocxBtn) {
+        cvDocxBtn.disabled = true;
+        cvDocxBtn.textContent = '⏳ Generating Word (.docx)...';
+      }
+
+      try {
+        const lib = await loadDocxLibrary();
+        const { Document, Packer, Paragraph, TextRun, ExternalHyperlink, BorderStyle } = lib;
+        const accent = (d.accentHex || '#111827').replace('#', '');
+        const dark = '111827';
+        const body = '374151';
+        const muted = '6B7280';
+
+        const makeHeading = (text) => new Paragraph({
+          spacing: { before: 210, after: 80 },
+          border: { bottom: { color: 'D1D5DB', size: 6, space: 3, style: BorderStyle.SINGLE } },
+          children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 19, color: accent, font: 'Calibri' })]
+        });
+
+        const children = [];
+
+        // Header
+        children.push(new Paragraph({
+          spacing: { after: 30 },
+          children: [new TextRun({ text: d.fullName, bold: true, size: 42, color: dark, font: 'Calibri' })]
+        }));
+        children.push(new Paragraph({
+          spacing: { after: d.agencyLine ? 25 : 60 },
+          children: [new TextRun({ text: d.role.toUpperCase(), bold: true, size: 21, color: accent, font: 'Calibri' })]
+        }));
+        if (d.agencyLine) {
+          children.push(new Paragraph({
+            spacing: { after: 60 },
+            children: [new TextRun({ text: d.agencyLine, size: 19, color: muted, font: 'Calibri' })]
+          }));
+        }
+
+        // Contact Line
+        const contactRuns = [];
+        const addSep = () => {
+          if (contactRuns.length > 0) contactRuns.push(new TextRun({ text: '  |  ', size: 18, color: muted, font: 'Calibri' }));
+        };
+        if (d.location) {
+          addSep();
+          contactRuns.push(new TextRun({ text: d.location, size: 18, color: body, font: 'Calibri' }));
+        }
+        if (d.phone) {
+          addSep();
+          contactRuns.push(new ExternalHyperlink({
+            link: `tel:${d.phone.replace(/[^\d+]/g, '')}`,
+            children: [new TextRun({ text: d.phone, size: 18, color: dark, font: 'Calibri' })]
+          }));
+        }
+        if (d.email) {
+          addSep();
+          contactRuns.push(new ExternalHyperlink({
+            link: `mailto:${d.email}`,
+            children: [new TextRun({ text: d.email, size: 18, color: dark, font: 'Calibri' })]
+          }));
+        }
+        if (d.website) {
+          addSep();
+          contactRuns.push(new ExternalHyperlink({
+            link: d.website,
+            children: [new TextRun({ text: d.website.replace(/^https?:\/\//i, '').replace(/\/$/, ''), size: 18, color: accent, underline: {}, font: 'Calibri' })]
+          }));
+        }
+
+        children.push(new Paragraph({
+          spacing: { after: d.socials.length > 0 ? 40 : 120 },
+          border: d.socials.length === 0 ? { bottom: { color: accent, size: 16, space: 6, style: BorderStyle.SINGLE } } : undefined,
+          children: contactRuns
+        }));
+
+        if (d.socials.length > 0) {
+          const socialRuns = [];
+          d.socials.forEach((s, i) => {
+            if (i > 0) socialRuns.push(new TextRun({ text: '  •  ', size: 17, color: muted, font: 'Calibri' }));
+            socialRuns.push(new TextRun({ text: `${s.label}: `, bold: true, size: 17, color: body, font: 'Calibri' }));
+            socialRuns.push(new ExternalHyperlink({
+              link: s.url,
+              children: [new TextRun({ text: s.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), size: 17, color: accent, font: 'Calibri' })]
+            }));
+          });
+          children.push(new Paragraph({
+            spacing: { after: 120 },
+            border: { bottom: { color: accent, size: 16, space: 6, style: BorderStyle.SINGLE } },
+            children: socialRuns
+          }));
+        }
+
+        if (d.summary) {
+          children.push(makeHeading('Professional Summary'));
+          children.push(new Paragraph({
+            spacing: { after: 80 },
+            children: [new TextRun({ text: d.summary, size: 20, color: body, font: 'Calibri' })]
+          }));
+        }
+
+        if (d.stats.length > 0) {
+          children.push(makeHeading('Key Highlights & Impact'));
+          const statRuns = [];
+          d.stats.forEach((st, i) => {
+            if (i > 0) statRuns.push(new TextRun({ text: '    |    ', size: 19, color: muted, font: 'Calibri' }));
+            statRuns.push(new TextRun({ text: `${st.value || ''} `, bold: true, size: 20, color: dark, font: 'Calibri' }));
+            statRuns.push(new TextRun({ text: st.label || '', size: 19, color: body, font: 'Calibri' }));
+          });
+          children.push(new Paragraph({ spacing: { after: 80 }, children: statRuns }));
+        }
+
+        if (d.skills.length > 0) {
+          children.push(makeHeading('Skills, Tools & Software'));
+          children.push(new Paragraph({
+            spacing: { after: 80 },
+            children: [new TextRun({ text: d.skills.join('  •  '), size: 19, color: dark, font: 'Calibri' })]
+          }));
+        }
+
+        if (d.services.length > 0) {
+          children.push(makeHeading('Core Services'));
+          d.services.forEach(svc => {
+            const runs = [new TextRun({ text: svc.title || '', bold: true, size: 19, color: dark, font: 'Calibri' })];
+            if (svc.desc) runs.push(new TextRun({ text: ` — ${svc.desc}`, size: 19, color: body, font: 'Calibri' }));
+            children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 45 }, children: runs }));
+          });
+        }
+
+        if (d.timeline.length > 0) {
+          children.push(makeHeading('Experience & Career Milestones'));
+          d.timeline.forEach(t => {
+            children.push(new Paragraph({
+              spacing: { before: 70, after: 20 },
+              children: [
+                new TextRun({ text: t.title || '', bold: true, size: 20, color: dark, font: 'Calibri' }),
+                t.year ? new TextRun({ text: `   [${t.year}]`, bold: true, size: 18, color: accent, font: 'Calibri' }) : new TextRun({ text: '' })
+              ]
+            }));
+            if (t.desc) {
+              children.push(new Paragraph({
+                spacing: { after: 40 },
+                children: [new TextRun({ text: t.desc, size: 19, color: body, font: 'Calibri' })]
+              }));
+            }
+          });
+        }
+
+        if (d.projects.length > 0) {
+          children.push(makeHeading('Selected Portfolio Projects'));
+          d.projects.forEach(p => {
+            const titleNode = p.url
+              ? new ExternalHyperlink({
+                  link: p.url,
+                  children: [new TextRun({ text: `${p.title} ↗`, bold: true, size: 20, color: dark, underline: {}, font: 'Calibri' })]
+                })
+              : new TextRun({ text: p.title, bold: true, size: 20, color: dark, font: 'Calibri' });
+            const rowChildren = [titleNode];
+            if (p.category) rowChildren.push(new TextRun({ text: `   •   ${p.category}`, bold: true, size: 17, color: accent, font: 'Calibri' }));
+            children.push(new Paragraph({ spacing: { before: 70, after: 20 }, children: rowChildren }));
+            if (p.description) {
+              children.push(new Paragraph({
+                spacing: { after: 40 },
+                children: [new TextRun({ text: p.description, size: 18.5, color: body, font: 'Calibri' })]
+              }));
+            }
+          });
+        }
+
+        if (d.education) {
+          children.push(makeHeading('Education'));
+          d.education.split(/\r?\n/).forEach(line => {
+            if (!line.trim()) return;
+            children.push(new Paragraph({ spacing: { after: 35 }, children: [new TextRun({ text: line.trim(), size: 19, color: body, font: 'Calibri' })] }));
+          });
+        }
+
+        if (d.languages) {
+          children.push(makeHeading('Languages'));
+          children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: d.languages, size: 19, color: body, font: 'Calibri' })] }));
+        }
+
+        const doc = new Document({
+          sections: [{
+            properties: {
+              page: { margin: { top: 720, right: 780, bottom: 720, left: 780 } }
+            },
+            children
+          }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        triggerBlobDownload(blob, makeSafeCvFileName(d.fullName, 'docx'));
+        showVisualToast('Word (.docx) Resume downloaded! ✅');
+      } catch (err) {
+        downloadWordDocFallback(d);
+        showVisualToast('Downloaded editable Word (.doc) file (offline fallback) ✅');
+      } finally {
+        if (cvDocxBtn) {
+          cvDocxBtn.disabled = false;
+          cvDocxBtn.textContent = origLabel || '📝 Download Word (.docx Editable)';
+        }
+      }
+    };
+
+    if (veCvBtn) veCvBtn.addEventListener('click', openCvModal);
+    if (closeCvBtn) closeCvBtn.addEventListener('click', closeCvModal);
+    if (cvModal) {
+      cvModal.addEventListener('click', (e) => {
+        if (e.target === cvModal) closeCvModal();
+      });
+    }
+    [cvEduInput, cvLangInput, cvCustomRoleInput].forEach(inp => {
+      if (inp) inp.addEventListener('input', () => {
+        syncCvInputsToSettings();
+        refreshCvPreview();
+      });
+    });
+    if (cvMaxProjectsSel) cvMaxProjectsSel.addEventListener('change', refreshCvPreview);
+    ['cv-inc-stats', 'cv-inc-skills', 'cv-inc-services', 'cv-inc-timeline', 'cv-inc-projects', 'cv-inc-socials', 'cv-use-theme'].forEach(id => {
+      const cb = document.getElementById(id);
+      if (cb) cb.addEventListener('change', refreshCvPreview);
+    });
+    if (cvPdfBtn) cvPdfBtn.addEventListener('click', downloadCvPdf);
+    if (cvDocxBtn) cvDocxBtn.addEventListener('click', downloadCvDocx);
 
     if (veToggleLockBtn) {
       veToggleLockBtn.addEventListener('click', () => {
