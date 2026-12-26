@@ -3376,10 +3376,11 @@ body {
     transform: translate3d(0, 0, 0);
   }
 
-  /* Disable continuous GPU repaint animations for Pricing Widget, Neon Watch Button & Hero CTA sweep */
-  .hero-pricing-widget,
-  .hero-pricing-widget.locked,
-  .hero-pricing-widget.unlocked,
+  /* Disable continuous GPU repaint animations for Pricing Widget, Neon Watch Button & Hero CTA sweep
+     (allow the one-time .is-playing scroll entrance animation to run smoothly on mobile) */
+  .hero-pricing-widget:not(.is-playing),
+  .hero-pricing-widget.locked:not(.is-playing),
+  .hero-pricing-widget.unlocked:not(.is-playing),
   .hero-neon-watch-btn {
     animation: none !important;
   }
