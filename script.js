@@ -4647,28 +4647,158 @@
       return `${clean}_Resume.${ext}`;
     };
 
+    const getStandaloneCvPrintHtml = (d) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(d.fullName)} - Resume</title>
+<style>
+  @page { size: A4; margin: 9mm 11mm; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #1f2937;
+    font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cv-sheet {
+    --cv-accent: ${escapeHtml(d.accentHex)};
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 10.6px;
+    line-height: 1.38;
+    color: #1f2937;
+  }
+  .cv-header {
+    border-bottom: 2px solid var(--cv-accent);
+    padding-bottom: 8px;
+    margin-bottom: 9px;
+  }
+  .cv-name {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.12;
+  }
+  .cv-role {
+    margin: 3px 0 0;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--cv-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .cv-agency { margin: 2px 0 0; font-size: 9.8px; color: #4b5563; }
+  .cv-contact-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    margin-top: 6px;
+    font-size: 9.6px;
+    color: #374151;
+  }
+  .cv-social-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin-top: 4px;
+    font-size: 9.2px;
+    color: #4b5563;
+  }
+  a { color: #111827; text-decoration: none; }
+  .cv-section { margin-bottom: 9px; break-inside: avoid; }
+  .cv-section-title {
+    margin: 0 0 4px;
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--cv-accent);
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 2px;
+  }
+  .cv-summary { margin: 0; font-size: 10px; color: #374151; }
+  .cv-stats-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cv-stat-pill {
+    border: 1px solid #e5e7eb;
+    border-left: 3px solid var(--cv-accent);
+    background: #f9fafb;
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-size: 9.6px;
+  }
+  .cv-stat-pill strong { color: #111827; font-weight: 800; margin-right: 3px; }
+  .cv-skills-text { margin: 0; font-size: 9.8px; color: #1f2937; line-height: 1.45; }
+  .cv-list { margin: 0; padding-left: 15px; }
+  .cv-list li { margin-bottom: 2.5px; font-size: 9.8px; color: #374151; }
+  .cv-list li strong { color: #111827; }
+  .cv-entry { margin-bottom: 5px; break-inside: avoid; }
+  .cv-entry-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .cv-entry-title { font-weight: 700; font-size: 10.1px; color: #111827; }
+  .cv-entry-meta { font-size: 9.3px; font-weight: 700; color: var(--cv-accent); white-space: nowrap; }
+  .cv-entry-desc { margin: 1px 0 0; font-size: 9.5px; color: #4b5563; }
+  .cv-two-col-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body>
+  <div class="cv-sheet">${buildCvInnerHtml(d)}</div>
+</body>
+</html>`;
+
     const downloadCvPdf = () => {
-      if (!document.body.classList.contains('is-visual-edit-mode') || !cvPrintRoot) return;
+      if (!document.body.classList.contains('is-visual-edit-mode')) return;
       const d = collectCvData();
-      cvPrintRoot.innerHTML = `<div class="cv-sheet" style="--cv-accent: ${escapeHtml(d.accentHex)};">${buildCvInnerHtml(d)}</div>`;
+      const printHtml = getStandaloneCvPrintHtml(d);
+
+      // Reuse a dedicated hidden same-origin iframe (immune to site CSS, overflow:clip, or print timers)
+      let iframe = document.getElementById('cv-print-iframe');
+      if (iframe) iframe.remove();
+      iframe = document.createElement('iframe');
+      iframe.id = 'cv-print-iframe';
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(iframe);
+
       const prevTitle = document.title;
       document.title = `${d.fullName} - Resume`;
-      document.body.classList.add('is-printing-cv');
 
-      let cleaned = false;
-      const cleanupPrint = () => {
-        if (cleaned) return;
-        cleaned = true;
-        document.body.classList.remove('is-printing-cv');
-        document.title = prevTitle;
-        cvPrintRoot.innerHTML = '';
-        window.removeEventListener('afterprint', cleanupPrint);
+      let triggered = false;
+      const runPrint = () => {
+        if (triggered) return;
+        triggered = true;
+        try {
+          const win = iframe.contentWindow;
+          if (!win) throw new Error('Iframe unavailable');
+          win.addEventListener('afterprint', () => {
+            document.title = prevTitle;
+          }, { once: true });
+          win.focus();
+          win.print();
+          setTimeout(() => { document.title = prevTitle; }, 4000);
+        } catch (err) {
+          document.title = prevTitle;
+          showVisualToast('Print dialog blocked — opening printable tab...', true);
+          const pop = window.open('', '_blank');
+          if (pop) {
+            pop.document.open();
+            pop.document.write(printHtml);
+            pop.document.close();
+            setTimeout(() => { pop.focus(); pop.print(); }, 250);
+          }
+        }
       };
-      window.addEventListener('afterprint', cleanupPrint);
-      setTimeout(() => {
-        window.print();
-        setTimeout(cleanupPrint, 1800);
-      }, 120);
+
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      doc.open();
+      doc.write(printHtml);
+      doc.close();
+      iframe.onload = () => setTimeout(runPrint, 80);
+      setTimeout(runPrint, 220);
     };
 
     let docxLoaderPromise = null;
@@ -4745,79 +4875,79 @@
         const muted = '6B7280';
 
         const makeHeading = (text) => new Paragraph({
-          spacing: { before: 210, after: 80 },
-          border: { bottom: { color: 'D1D5DB', size: 6, space: 3, style: BorderStyle.SINGLE } },
-          children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 19, color: accent, font: 'Calibri' })]
+          spacing: { before: 125, after: 42 },
+          border: { bottom: { color: 'D1D5DB', size: 6, space: 2, style: BorderStyle.SINGLE } },
+          children: [new TextRun({ text: text.toUpperCase(), bold: true, size: 17, color: accent, font: 'Calibri' })]
         });
 
         const children = [];
 
         // Header
         children.push(new Paragraph({
-          spacing: { after: 30 },
-          children: [new TextRun({ text: d.fullName, bold: true, size: 42, color: dark, font: 'Calibri' })]
+          spacing: { after: 18 },
+          children: [new TextRun({ text: d.fullName, bold: true, size: 36, color: dark, font: 'Calibri' })]
         }));
         children.push(new Paragraph({
-          spacing: { after: d.agencyLine ? 25 : 60 },
-          children: [new TextRun({ text: d.role.toUpperCase(), bold: true, size: 21, color: accent, font: 'Calibri' })]
+          spacing: { after: d.agencyLine ? 16 : 36 },
+          children: [new TextRun({ text: d.role.toUpperCase(), bold: true, size: 18, color: accent, font: 'Calibri' })]
         }));
         if (d.agencyLine) {
           children.push(new Paragraph({
-            spacing: { after: 60 },
-            children: [new TextRun({ text: d.agencyLine, size: 19, color: muted, font: 'Calibri' })]
+            spacing: { after: 36 },
+            children: [new TextRun({ text: d.agencyLine, size: 17, color: muted, font: 'Calibri' })]
           }));
         }
 
         // Contact Line
         const contactRuns = [];
         const addSep = () => {
-          if (contactRuns.length > 0) contactRuns.push(new TextRun({ text: '  |  ', size: 18, color: muted, font: 'Calibri' }));
+          if (contactRuns.length > 0) contactRuns.push(new TextRun({ text: '  |  ', size: 16, color: muted, font: 'Calibri' }));
         };
         if (d.location) {
           addSep();
-          contactRuns.push(new TextRun({ text: d.location, size: 18, color: body, font: 'Calibri' }));
+          contactRuns.push(new TextRun({ text: d.location, size: 16, color: body, font: 'Calibri' }));
         }
         if (d.phone) {
           addSep();
           contactRuns.push(new ExternalHyperlink({
             link: `tel:${d.phone.replace(/[^\d+]/g, '')}`,
-            children: [new TextRun({ text: d.phone, size: 18, color: dark, font: 'Calibri' })]
+            children: [new TextRun({ text: d.phone, size: 16, color: dark, font: 'Calibri' })]
           }));
         }
         if (d.email) {
           addSep();
           contactRuns.push(new ExternalHyperlink({
             link: `mailto:${d.email}`,
-            children: [new TextRun({ text: d.email, size: 18, color: dark, font: 'Calibri' })]
+            children: [new TextRun({ text: d.email, size: 16, color: dark, font: 'Calibri' })]
           }));
         }
         if (d.website) {
           addSep();
           contactRuns.push(new ExternalHyperlink({
             link: d.website,
-            children: [new TextRun({ text: d.website.replace(/^https?:\/\//i, '').replace(/\/$/, ''), size: 18, color: accent, underline: {}, font: 'Calibri' })]
+            children: [new TextRun({ text: d.website.replace(/^https?:\/\//i, '').replace(/\/$/, ''), size: 16, color: accent, underline: {}, font: 'Calibri' })]
           }));
         }
 
         children.push(new Paragraph({
-          spacing: { after: d.socials.length > 0 ? 40 : 120 },
-          border: d.socials.length === 0 ? { bottom: { color: accent, size: 16, space: 6, style: BorderStyle.SINGLE } } : undefined,
+          spacing: { after: d.socials.length > 0 ? 25 : 70 },
+          border: d.socials.length === 0 ? { bottom: { color: accent, size: 14, space: 4, style: BorderStyle.SINGLE } } : undefined,
           children: contactRuns
         }));
 
         if (d.socials.length > 0) {
           const socialRuns = [];
           d.socials.forEach((s, i) => {
-            if (i > 0) socialRuns.push(new TextRun({ text: '  •  ', size: 17, color: muted, font: 'Calibri' }));
-            socialRuns.push(new TextRun({ text: `${s.label}: `, bold: true, size: 17, color: body, font: 'Calibri' }));
+            if (i > 0) socialRuns.push(new TextRun({ text: '  •  ', size: 15, color: muted, font: 'Calibri' }));
+            socialRuns.push(new TextRun({ text: `${s.label}: `, bold: true, size: 15, color: body, font: 'Calibri' }));
             socialRuns.push(new ExternalHyperlink({
               link: s.url,
-              children: [new TextRun({ text: s.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), size: 17, color: accent, font: 'Calibri' })]
+              children: [new TextRun({ text: s.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), size: 15, color: accent, font: 'Calibri' })]
             }));
           });
           children.push(new Paragraph({
-            spacing: { after: 120 },
-            border: { bottom: { color: accent, size: 16, space: 6, style: BorderStyle.SINGLE } },
+            spacing: { after: 70 },
+            border: { bottom: { color: accent, size: 14, space: 4, style: BorderStyle.SINGLE } },
             children: socialRuns
           }));
         }
@@ -4825,8 +4955,8 @@
         if (d.summary) {
           children.push(makeHeading('Professional Summary'));
           children.push(new Paragraph({
-            spacing: { after: 80 },
-            children: [new TextRun({ text: d.summary, size: 20, color: body, font: 'Calibri' })]
+            spacing: { after: 42 },
+            children: [new TextRun({ text: d.summary, size: 17, color: body, font: 'Calibri' })]
           }));
         }
 
@@ -4834,27 +4964,27 @@
           children.push(makeHeading('Key Highlights & Impact'));
           const statRuns = [];
           d.stats.forEach((st, i) => {
-            if (i > 0) statRuns.push(new TextRun({ text: '    |    ', size: 19, color: muted, font: 'Calibri' }));
-            statRuns.push(new TextRun({ text: `${st.value || ''} `, bold: true, size: 20, color: dark, font: 'Calibri' }));
-            statRuns.push(new TextRun({ text: st.label || '', size: 19, color: body, font: 'Calibri' }));
+            if (i > 0) statRuns.push(new TextRun({ text: '    |    ', size: 17, color: muted, font: 'Calibri' }));
+            statRuns.push(new TextRun({ text: `${st.value || ''} `, bold: true, size: 18, color: dark, font: 'Calibri' }));
+            statRuns.push(new TextRun({ text: st.label || '', size: 17, color: body, font: 'Calibri' }));
           });
-          children.push(new Paragraph({ spacing: { after: 80 }, children: statRuns }));
+          children.push(new Paragraph({ spacing: { after: 42 }, children: statRuns }));
         }
 
         if (d.skills.length > 0) {
           children.push(makeHeading('Skills, Tools & Software'));
           children.push(new Paragraph({
-            spacing: { after: 80 },
-            children: [new TextRun({ text: d.skills.join('  •  '), size: 19, color: dark, font: 'Calibri' })]
+            spacing: { after: 42 },
+            children: [new TextRun({ text: d.skills.join('  •  '), size: 17, color: dark, font: 'Calibri' })]
           }));
         }
 
         if (d.services.length > 0) {
           children.push(makeHeading('Core Services'));
           d.services.forEach(svc => {
-            const runs = [new TextRun({ text: svc.title || '', bold: true, size: 19, color: dark, font: 'Calibri' })];
-            if (svc.desc) runs.push(new TextRun({ text: ` — ${svc.desc}`, size: 19, color: body, font: 'Calibri' }));
-            children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 45 }, children: runs }));
+            const runs = [new TextRun({ text: svc.title || '', bold: true, size: 17, color: dark, font: 'Calibri' })];
+            if (svc.desc) runs.push(new TextRun({ text: ` — ${svc.desc}`, size: 17, color: body, font: 'Calibri' }));
+            children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 24 }, children: runs }));
           });
         }
 
@@ -4862,16 +4992,16 @@
           children.push(makeHeading('Experience & Career Milestones'));
           d.timeline.forEach(t => {
             children.push(new Paragraph({
-              spacing: { before: 70, after: 20 },
+              spacing: { before: 40, after: 10 },
               children: [
-                new TextRun({ text: t.title || '', bold: true, size: 20, color: dark, font: 'Calibri' }),
-                t.year ? new TextRun({ text: `   [${t.year}]`, bold: true, size: 18, color: accent, font: 'Calibri' }) : new TextRun({ text: '' })
+                new TextRun({ text: t.title || '', bold: true, size: 18, color: dark, font: 'Calibri' }),
+                t.year ? new TextRun({ text: `   [${t.year}]`, bold: true, size: 16, color: accent, font: 'Calibri' }) : new TextRun({ text: '' })
               ]
             }));
             if (t.desc) {
               children.push(new Paragraph({
-                spacing: { after: 40 },
-                children: [new TextRun({ text: t.desc, size: 19, color: body, font: 'Calibri' })]
+                spacing: { after: 22 },
+                children: [new TextRun({ text: t.desc, size: 17, color: body, font: 'Calibri' })]
               }));
             }
           });
@@ -4883,16 +5013,16 @@
             const titleNode = p.url
               ? new ExternalHyperlink({
                   link: p.url,
-                  children: [new TextRun({ text: `${p.title} ↗`, bold: true, size: 20, color: dark, underline: {}, font: 'Calibri' })]
+                  children: [new TextRun({ text: `${p.title} ↗`, bold: true, size: 18, color: dark, underline: {}, font: 'Calibri' })]
                 })
-              : new TextRun({ text: p.title, bold: true, size: 20, color: dark, font: 'Calibri' });
+              : new TextRun({ text: p.title, bold: true, size: 18, color: dark, font: 'Calibri' });
             const rowChildren = [titleNode];
-            if (p.category) rowChildren.push(new TextRun({ text: `   •   ${p.category}`, bold: true, size: 17, color: accent, font: 'Calibri' }));
-            children.push(new Paragraph({ spacing: { before: 70, after: 20 }, children: rowChildren }));
+            if (p.category) rowChildren.push(new TextRun({ text: `   •   ${p.category}`, bold: true, size: 15, color: accent, font: 'Calibri' }));
+            children.push(new Paragraph({ spacing: { before: 40, after: 10 }, children: rowChildren }));
             if (p.description) {
               children.push(new Paragraph({
-                spacing: { after: 40 },
-                children: [new TextRun({ text: p.description, size: 18.5, color: body, font: 'Calibri' })]
+                spacing: { after: 22 },
+                children: [new TextRun({ text: p.description, size: 16, color: body, font: 'Calibri' })]
               }));
             }
           });
@@ -4902,19 +5032,22 @@
           children.push(makeHeading('Education'));
           d.education.split(/\r?\n/).forEach(line => {
             if (!line.trim()) return;
-            children.push(new Paragraph({ spacing: { after: 35 }, children: [new TextRun({ text: line.trim(), size: 19, color: body, font: 'Calibri' })] }));
+            children.push(new Paragraph({ spacing: { after: 22 }, children: [new TextRun({ text: line.trim(), size: 17, color: body, font: 'Calibri' })] }));
           });
         }
 
         if (d.languages) {
           children.push(makeHeading('Languages'));
-          children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: d.languages, size: 19, color: body, font: 'Calibri' })] }));
+          children.push(new Paragraph({ spacing: { after: 24 }, children: [new TextRun({ text: d.languages, size: 17, color: body, font: 'Calibri' })] }));
         }
 
         const doc = new Document({
           sections: [{
             properties: {
-              page: { margin: { top: 720, right: 780, bottom: 720, left: 780 } }
+              page: {
+                size: { width: 11906, height: 16838 }, // True A4 (210mm x 297mm)
+                margin: { top: 500, right: 620, bottom: 460, left: 620 }
+              }
             },
             children
           }]
