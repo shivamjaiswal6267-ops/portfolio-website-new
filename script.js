@@ -22,11 +22,10 @@
   let scrollY = 0, targetScrollY = 0;
   let lenisInstance = null;
 
-  // Scroll Lock Helpers for Modals (Prevents Background Body Scroll Leak & iPhone Safari Freeze)
+  // Scroll Lock Helpers for Modals (Prevents Background Body Scroll Leak without blocking Android modal scroll)
   function lockBodyScroll() {
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
-    document.body.style.touchAction = 'none';
     if (lenisInstance) lenisInstance.stop();
   }
 
@@ -35,7 +34,6 @@
     if (activeModals.length === 0) {
       document.body.style.overflow = '';
       document.documentElement.style.overflow = '';
-      document.body.style.touchAction = '';
       if (lenisInstance) lenisInstance.start();
     }
   }
@@ -5442,44 +5440,26 @@
         observeEl(el);
       });
 
-      // Pricing card: plays on scroll on mobile (below the fold) and immediately on desktop (above the fold)
+      // Home Pricing card: pure one-time CSS transition (zero keyframe swap, zero end-frame pop/jump!)
       const pricingWidgetEl = document.getElementById('hero-pricing-widget');
       if (pricingWidgetEl && !pricingWidgetEl.dataset.revealTagged) {
         pricingWidgetEl.dataset.revealTagged = '1';
-        pricingWidgetEl.classList.add('hero-anim', 'hero-fx-hud');
-        pricingWidgetEl.style.setProperty('--hero-dur', '980ms');
-        pricingWidgetEl.style.setProperty('--hero-delay', '120ms');
-        const playPricingOnce = () => {
-          if (pricingWidgetEl.classList.contains('is-playing') || pricingWidgetEl.classList.contains('reveal-done')) return;
-          let finished = false;
-          const finishPricingReveal = () => {
-            if (finished) return;
-            finished = true;
-            pricingWidgetEl.classList.add('reveal-done');
-            pricingWidgetEl.classList.remove('is-playing');
-            pricingWidgetEl.style.removeProperty('--hero-dur');
-            pricingWidgetEl.style.removeProperty('--hero-delay');
-          };
-          pricingWidgetEl.addEventListener('animationend', (ev) => {
-            if (ev.target === pricingWidgetEl && ev.animationName === 'heroHudCardIn') {
-              finishPricingReveal();
-            }
-          });
-          pricingWidgetEl.classList.add('is-playing');
-          setTimeout(finishPricingReveal, 1600);
+        pricingWidgetEl.classList.add('pw-reveal');
+        const revealPricingSmooth = () => {
+          pricingWidgetEl.classList.add('is-visible');
         };
         if ('IntersectionObserver' in window) {
           runAfterPreloader.push(() => {
             const pwObs = new IntersectionObserver((entries) => {
               if (entries.some(en => en.isIntersecting)) {
                 pwObs.disconnect();
-                playPricingOnce();
+                requestAnimationFrame(revealPricingSmooth);
               }
-            }, { threshold: 0.15 });
+            }, { threshold: 0.12 });
             pwObs.observe(pricingWidgetEl);
           });
         } else {
-          runAfterPreloader.push(playPricingOnce);
+          runAfterPreloader.push(revealPricingSmooth);
         }
       }
 
