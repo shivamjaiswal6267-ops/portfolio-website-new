@@ -1,4 +1,4 @@
-// Unified 3D Parallax & Portfolio Renderer Engine — Demo Portfolio Template
+// Unified 3D Parallax & Portfolio Renderer Engine — Shivam Jaiswal Portfolio
 (function () {
   // DOM Elements
   const preloader = document.getElementById('preloader');
@@ -12,14 +12,8 @@
   const faceImg = document.getElementById('hero-face-img');
   const particlesCanvas = document.getElementById('hero-particles-canvas');
 
-  // Mobile & Low-RAM Device Detection (2GB RAM phones & weak laptops get zero-blur ultra-light mode)
+  // Mobile Device Detection
   const isMobile = window.innerWidth < 768 || ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-  const lowMem = (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 3);
-  const lowCpu = (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4);
-  const isLowEnd = isMobile || lowMem || lowCpu;
-  if (isLowEnd) {
-    document.documentElement.classList.add('is-low-end');
-  }
 
   // State Variables
   let isLoaded = false;
@@ -28,12 +22,10 @@
   let scrollY = 0, targetScrollY = 0;
   let lenisInstance = null;
 
-  // Scroll Lock Helpers for Modals (Blocks Background Leak WITHOUT breaking Mobile Modal/Chat Scroll!)
+  // Scroll Lock Helpers for Modals (Prevents Background Body Scroll Leak without blocking Android modal scroll)
   function lockBodyScroll() {
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
-    document.body.style.overscrollBehavior = 'none';
-    document.documentElement.style.overscrollBehavior = 'none';
     if (lenisInstance) lenisInstance.stop();
   }
 
@@ -42,8 +34,6 @@
     if (activeModals.length === 0) {
       document.body.style.overflow = '';
       document.documentElement.style.overflow = '';
-      document.body.style.overscrollBehavior = '';
-      document.documentElement.style.overscrollBehavior = '';
       if (lenisInstance) lenisInstance.start();
     }
   }
@@ -112,7 +102,7 @@
   // Layer 3 (Particles): Scroll-velocity reactive depth particles
   // =========================================================================
   function init3DParallax() {
-    if (isLowEnd) return;
+    if (isMobile) return;
 
     // Mousemove listener (Desktop)
     window.addEventListener('mousemove', (e) => {
@@ -125,43 +115,37 @@
       targetScrollY = window.scrollY || window.pageYOffset || 0;
     }, { passive: true });
 
-    let parallaxActive = true;
-    document.addEventListener('visibilitychange', () => {
-      parallaxActive = !document.hidden;
-      if (parallaxActive) requestAnimationFrame(renderParallax);
-    });
-
-    // Main 3D Parallax Animation Loop (transform-only — pauses while editing or hidden!)
+    // Main 3D Parallax Animation Loop
     function renderParallax() {
-      if (!parallaxActive) return;
-      if (document.body.classList.contains('is-visual-edit-mode')) {
-        setTimeout(() => requestAnimationFrame(renderParallax), 350);
-        return;
-      }
       const lerp = 0.08;
       mouseX += (targetMouseX - mouseX) * lerp;
       mouseY += (targetMouseY - mouseY) * lerp;
       scrollY += (targetScrollY - scrollY) * lerp;
 
       // 1. Background layer: Moves SLOWEST (Fixed full page)
-      const bgX = mouseX * -10;
-      const bgY = mouseY * -6;
+      const bgX = mouseX * -12;
+      const bgY = mouseY * -8;
 
       if (layerBg) {
         layerBg.style.transform = `translate3d(${bgX.toFixed(2)}px, ${bgY.toFixed(2)}px, 0)`;
       }
 
-      // 2. Face layer: Pure GPU transform breathing scale (no per-frame drop-shadow repaint!)
+      // 2. Face layer: STRICTLY FIXED IN CENTER (top: 50%, left: 50%, translate(-50%, -50%))
+      // On scroll, applies a subtle 3D depth/glow breathing pulse effect without moving position
       const scrollPhase = scrollY * 0.005;
-      const breathScale = 1 + Math.sin(scrollPhase) * 0.015 + Math.abs(mouseX) * 0.006;
+      const breathScale = 1 + Math.sin(scrollPhase) * 0.02 + Math.abs(mouseX) * 0.008;
+      const glowSpread = 25 + Math.abs(Math.sin(scrollPhase)) * 15;
+      const glowOpacity = 0.35 + Math.abs(Math.sin(scrollPhase)) * 0.15;
 
       if (faceImg) {
         faceImg.style.transform = `translate(-50%, -50%) scale(${breathScale.toFixed(4)}) translateZ(0)`;
+        const ac = window._activeThemeRgb || '255, 69, 0';
+        faceImg.style.filter = `contrast(1.08) brightness(1.03) drop-shadow(0 0 ${glowSpread.toFixed(1)}px rgba(${ac}, ${glowOpacity.toFixed(2)}))`;
       }
 
       // 3. Particles canvas subtle background shift
-      const particleX = mouseX * 18;
-      const particleY = mouseY * 12;
+      const particleX = mouseX * 25;
+      const particleY = mouseY * 15;
 
       if (particlesCanvas) {
         particlesCanvas.style.transform = `translate3d(${particleX.toFixed(2)}px, ${particleY.toFixed(2)}px, 0)`;
@@ -180,14 +164,14 @@
   function initFloatingParticles() {
     if (!particlesCanvas) return;
 
-    if (isLowEnd) {
+    if (isMobile) {
       particlesCanvas.style.display = 'none';
       return;
     }
 
     const ctx = particlesCanvas.getContext('2d');
     let particles = [];
-    const particleCount = 32;
+    const particleCount = isMobile ? 30 : 60;
 
     let prevScrollPos = window.scrollY || 0;
     let currentScrollVel = 0;
@@ -279,35 +263,23 @@
       }
 
       draw() {
-        const rgb = window._activeThemeRgb || '255, 69, 0';
-        // Lightweight soft halo (replaces expensive per-frame Canvas shadowBlur!)
-        if (!this.isWhiteParticle) {
-          ctx.beginPath();
-          ctx.arc(this.x, this.y, this.radius * 2.2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${rgb}, ${(this.alpha * 0.22).toFixed(2)})`;
-          ctx.fill();
-        }
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        const rgb = window._activeThemeRgb || '255, 69, 0';
         ctx.fillStyle = this.isWhiteParticle
           ? `rgba(255, 255, 255, ${this.alpha.toFixed(2)})`
           : `rgba(${rgb}, ${this.alpha.toFixed(2)})`;
+        ctx.shadowBlur = this.radius * 3.5;
+        ctx.shadowColor = `rgba(${rgb}, 0.7)`;
         ctx.fill();
       }
     }
 
     particles = Array.from({ length: particleCount }, () => new Particle());
 
-    let particlesActive = true;
-    document.addEventListener('visibilitychange', () => {
-      particlesActive = !document.hidden;
-      if (particlesActive) requestAnimationFrame(animateParticles);
-    });
-
     function animateParticles() {
-      if (!particlesActive) return;
-      if (document.body.classList.contains('is-visual-edit-mode')) {
-        setTimeout(() => requestAnimationFrame(animateParticles), 350);
+      if (isMobile && isMobileScrolling) {
+        requestAnimationFrame(animateParticles);
         return;
       }
 
@@ -357,12 +329,12 @@
         ? window.portfolioSocialLinks.find(s => s && (s.platform === 'whatsapp' || /wa\.me\//i.test(s.url || '')))
         : null;
       const rawWa = (waSocial && waSocial.url) || (window.portfolioSettings && window.portfolioSettings.link_whatsapp) || '';
-      const rawPhone = (window.portfolioSettings && window.portfolioSettings.contact_phone_val) || '9876543210';
+      const rawPhone = (window.portfolioSettings && window.portfolioSettings.contact_phone_val) || '6267031972';
       const waMatch = rawWa.match(/wa\.me\/(\d+)/i);
       const phoneDigits = rawPhone.replace(/\D+/g, '');
       const targetWaNumber = waMatch
         ? waMatch[1]
-        : (phoneDigits.length === 10 ? `91${phoneDigits}` : (phoneDigits || '919876543210'));
+        : (phoneDigits.length === 10 ? `91${phoneDigits}` : (phoneDigits || '916267031972'));
 
       const formattedText = message
         ? `Hi, my name is ${name}. I need help with: ${service}. Message: ${message}`
@@ -379,14 +351,14 @@
   // CENTRALIZED PROJECTS DATA (GOOGLE SHEET LIVE SYNC + JSON FALLBACK)
   // =========================================================================
   const PORTFOLIO_SHEET_CONFIG = {
-    // Paste your new demo Google Sheet URL or Sheet ID below (Share Sheet as "Anyone with the link -> Viewer")
-    sheetUrlOrId: '',
+    // Paste your Google Sheet URL or Sheet ID below (Share Sheet as "Anyone with the link -> Viewer")
+    sheetUrlOrId: '16kV2ORI8kQnHOfw2lNAN56YMZxXqOtAXmJ5dnv26uFM',
     // Tab 1 (Projects) — leave empty for the first sheet tab
     sheetName: '',
-    // Tab 2 (Settings) — optional second tab for variable stats, bio & pricing
+    // Tab 2 (Settings) — optional second tab for variable stats, bio & pricing (Main Name stays locked!)
     settingsSheetName: 'Settings',
-    // Google Apps Script Web App URL for live saving from Visual Live-Edit Mode (leave empty for Prototype Preview Mode)
-    adminWebAppUrl: 'https://script.google.com/macros/s/AKfycbwlacelSdSrDYqWnE_8_aaCKa-LbwHL2bzy1mpUF1EjmdzOK4iw5hisenNmldCOJhMOkg/exec'
+    // Optional Google Apps Script Web App URL for live saving from Hidden Developer Mode (leave empty for Prototype Preview Mode)
+    adminWebAppUrl: 'https://script.google.com/macros/s/AKfycbyoEFlME_9iTS-w_YaREew7_HjPOuzndZolypKlpE2smdvRMRQh7CMwKeK5KBoZZolSSQ/exec'
   };
 
   window.pricingLockRequired = true;
@@ -395,10 +367,10 @@
   const defaultProjectsData = [
     {
       "id": 1,
-      "title": "AI Product Commercial Reel — Lifestyle Brand",
+      "title": "Ai Commercial Reel For vintage combo brand | info reel.",
       "category": "AI COMMERCIAL",
       "categorySlug": "ai-video editing",
-      "description": "High-converting vertical AI commercial reel featuring dynamic product pacing, custom sound design, and retention-focused storytelling.",
+      "description": "High-converting AI commercial reel crafted for vintage combo brand with dynamic product pacing, custom sound design, and viral retention.",
       "youtubeId": "H0g3pCASyz4",
       "thumbnail": "images/ai-commercial-1.webp",
       "showInCarousel": true,
@@ -406,21 +378,21 @@
     },
     {
       "id": 2,
-      "title": "Clean Talking-Head Social Media Reel",
+      "title": "Talking head simple Reel",
       "category": "AI COMMERCIAL",
       "categorySlug": "ai-video editing",
-      "description": "Polished talking-head reel edit with hook-driven pacing, synchronized kinetic captions, and crisp studio audio enhancement.",
+      "description": "Clean, engaging AI talking head reel with retention-focused editing, synchronized kinetic captions, and seamless audio enhancement.",
       "youtubeId": "cIppQuO4TdE",
       "thumbnail": "images/ai-commercial-2.webp",
       "showInCarousel": true,
-      "tags": ["Talking Head", "Reels", "Video Editing", "Captions"]
+      "tags": ["AI Talking Head", "Reels", "Video Editing", "Content"]
     },
     {
       "id": 3,
-      "title": "Cinematic AI Brand Short Film",
+      "title": "WhatsApp AI Cinematic Short Film",
       "category": "AI SHORT FILM",
       "categorySlug": "ai-video scripting editing",
-      "description": "Story-driven short film built with AI visual generation, consistent character direction, atmospheric sound design, and Premiere Pro editing.",
+      "description": "Story-driven AI short film utilizing full AI workflow generation, custom cinematic narrative, character consistency, and sound design in Premiere Pro.",
       "youtubeId": "VJKznoS4TIo",
       "thumbnail": "https://img.youtube.com/vi/VJKznoS4TIo/maxresdefault.jpg",
       "showInCarousel": true,
@@ -428,10 +400,10 @@
     },
     {
       "id": 4,
-      "title": "SaaS & Mobile App Walkthrough Video",
+      "title": "NEW KMR App Walkthrough & Tutorial",
       "category": "TUTORIAL & MOTION",
       "categorySlug": "motion editing",
-      "description": "Clear, engaging product walkthrough featuring custom scriptwriting, natural AI voiceover, smooth UI callouts, and a strong call to action.",
+      "description": "High-impact compact app tutorial with custom script, ElevenLabs voiceover, engaging pacing, and clear CTA breakdown.",
       "youtubeId": "aNH3TN466LU",
       "thumbnail": "https://img.youtube.com/vi/aNH3TN466LU/maxresdefault.jpg",
       "showInCarousel": true,
@@ -439,10 +411,10 @@
     },
     {
       "id": 5,
-      "title": "Educational Campaign — Promotional Short Film",
+      "title": "Scholarship Promotion — AI Short Film",
       "category": "AI SHORT FILM",
       "categorySlug": "ai-video scripting editing",
-      "description": "Narrative promotional campaign created for a fictional education institute using custom scripting, AI visuals, voiceover, and sound design.",
+      "description": "Full AI-generated promotional short film for Shubh Computer Education. Custom script, AI character synthesis, ElevenLabs voiceover, and sound design.",
       "youtubeId": "ovGpENKV_Yc",
       "thumbnail": "images/scholarship-promotion-ai.webp",
       "showInCarousel": true,
@@ -450,32 +422,32 @@
     },
     {
       "id": 6,
-      "title": "Your Featured Showreel — Introduce Your Best Work Here",
-      "category": "SHOWREEL",
+      "title": "Why Ai commercial is important for you? About my service",
+      "category": "AI COMMERCIAL",
       "categorySlug": "ai-video editing",
-      "description": "A showcase reel introducing your signature style, creative workflow, and the results you deliver for brands, creators, and agencies.",
+      "description": "Comprehensive breakdown of high-converting AI commercial advantages for businesses, brand storytelling, and full-funnel advertisement mastery.",
       "youtubeId": "ZQwVLIkF0cQ",
       "thumbnail": "images/gig-showreel.webp",
       "showInCarousel": false,
-      "tags": ["Showreel", "AI Commercial", "Client Service", "Portfolio"]
+      "tags": ["AI Commercial", "Showreel", "Client Service", "Voiceover"]
     },
     {
       "id": 7,
-      "title": "Product Demo & Motion Graphics Guide",
+      "title": "Complete App Masterclass & Motion Design",
       "category": "TUTORIAL & MOTION",
       "categorySlug": "motion editing ai-video",
-      "description": "Detailed software tutorial combining crisp screen capture, custom After Effects motion graphics, voiceover narration, and conversion pacing.",
+      "description": "Comprehensive app tutorial featuring high-impact screen recording, custom After Effects motion graphics, original voiceover, and engaging CTA pacing.",
       "youtubeId": "HRAMQcXxt9I",
       "thumbnail": "https://img.youtube.com/vi/HRAMQcXxt9I/maxresdefault.jpg",
       "showInCarousel": false,
-      "tags": ["After Effects", "Motion Graphics", "Voiceover", "Demo Video"]
+      "tags": ["After Effects", "Motion Graphics", "Voiceover", "AI Video"]
     },
     {
       "id": 8,
-      "title": "AI Commercial Highlights Reel",
+      "title": "High-Converting AI Commercial Showreel",
       "category": "AI COMMERCIAL",
       "categorySlug": "ai-video editing",
-      "description": "Demo montage of AI-generated commercial ads combining scriptwriting, ElevenLabs voiceover, prompt engineering, and Premiere Pro finishing.",
+      "description": "100% AI-generated commercial video crafted for client gigs. Scriptwriting, ElevenLabs cinematic voiceover, custom prompt engineering, and Premiere Pro mastering.",
       "youtubeId": "ckwfOdij-uQ",
       "thumbnail": "https://img.youtube.com/vi/ckwfOdij-uQ/maxresdefault.jpg",
       "showInCarousel": false,
@@ -483,10 +455,10 @@
     },
     {
       "id": 9,
-      "title": "Fintech Promo — Story-Driven AI Ad",
+      "title": "KJSST Mobile Finance — AI Short Film",
       "category": "AI SHORT FILM",
       "categorySlug": "ai-video scripting editing",
-      "description": "Concept-to-delivery narrative ad showcasing fintech services through AI scene generation, tight editing, and After Effects sound design.",
+      "description": "Full AI-generated narrative commercial. Concept, scriptwriting, AI character synthesis, Premiere Pro editing, and After Effects sound design.",
       "youtubeId": "RmndE-qelJ8",
       "thumbnail": "images/kjsst-mobile-finance.webp",
       "showInCarousel": false,
@@ -494,10 +466,10 @@
     },
     {
       "id": 10,
-      "title": "High-Energy Fashion Brand Montage",
+      "title": "Breaking Bad Inspired Fashion Montage",
       "category": "MOTION GRAPHICS",
       "categorySlug": "motion editing",
-      "description": "Fast-paced kinetic intro and fashion brand teaser featuring custom typography, 3D motion graphics, and stylized VFX crafted in After Effects.",
+      "description": "13-second high-energy kinetic intro & fashion montage for New Kumar Collection. Custom typography, 3D motion graphics, and chemical VFX in After Effects.",
       "youtubeId": "XOiF_tvb0xo",
       "thumbnail": "images/breaking-bad-montage.webp",
       "showInCarousel": false,
@@ -505,10 +477,10 @@
     },
     {
       "id": 11,
-      "title": "E-Commerce Comparison Ad — Demo Spot",
+      "title": "Offline vs Online Shopping — KMR Commercial",
       "category": "AI COMMERCIAL",
       "categorySlug": "ai-video editing",
-      "description": "Punchy online-vs-retail commercial spot built with AI product visuals, clean compositing, kinetic typography, and social-ready pacing.",
+      "description": "High-impact commercial video for KMR Wholesale Electronics. AI image synthesis, product compositing, dynamic typography, and pacing.",
       "youtubeId": "bACz4j1bdJg",
       "thumbnail": "images/kmr-wholesale.webp",
       "showInCarousel": false,
@@ -932,20 +904,11 @@
     if (settings.site_theme && typeof window.applySiteTheme === 'function') {
       window.applySiteTheme(settings.site_theme);
     }
-    if (settings.ai_ui_json && typeof window.applyAiUiMap === 'function') {
-      try { window.applyAiUiMap(JSON.parse(settings.ai_ui_json)); } catch (e) {}
-    }
-    if (settings.site_ui_json && typeof window.applySiteUiMap === 'function') {
-      try { window.applySiteUiMap(JSON.parse(settings.site_ui_json)); } catch (e) {}
-    }
-    if (settings.editor_ui_json && typeof window.applyEditorUiMap === 'function') {
-      try { window.applyEditorUiMap(JSON.parse(settings.editor_ui_json)); } catch (e) {}
-    }
 
     if (typeof window.hydrateDynamicSectionsFromSettings === 'function') {
       window.hydrateDynamicSectionsFromSettings(window.portfolioSettings);
       if (typeof window.refreshRevealTargets === 'function') {
-        window.refreshRevealTargets(true);
+        window.refreshRevealTargets();
       }
     }
 
@@ -1019,17 +982,8 @@
         window.updatePricingWidgetUI();
       }
       const veLockEl = document.getElementById('ve-lock-state');
-      const veLockBtn = document.getElementById('ve-toggle-lock-btn');
-      const isOff = window.pricingLockRequired === false;
-      if (veLockEl) veLockEl.textContent = isOff ? 'OFF' : 'ON';
-      if (veLockBtn) {
-        const firstNode = veLockBtn.firstChild;
-        if (firstNode && firstNode.nodeType === 3) {
-          firstNode.textContent = `${isOff ? '🔓' : '🔒'} Pricing Lock: `;
-        }
-        veLockBtn.title = isOff
-          ? 'OFF: Visitors open Pricing directly (click to turn ON)'
-          : 'ON: Visitors watch 1 video to unlock Pricing (click to turn OFF)';
+      if (veLockEl) {
+        veLockEl.textContent = window.pricingLockRequired === false ? 'No' : 'Yes';
       }
     }
   }
@@ -1869,30 +1823,29 @@
     function updatePricingWidgetUI() {
       const unlocked = isUnlocked();
       if (!pricingWidget) return;
-      const su = window.portfolioSiteUi || {};
 
       if (unlocked) {
         pricingWidget.classList.remove('locked');
         pricingWidget.classList.add('unlocked');
         if (widgetIcon) widgetIcon.textContent = '🔓';
         if (widgetBadge) {
-          widgetBadge.textContent = su.badgeUnlocked || 'Unlocked';
+          widgetBadge.textContent = 'Unlocked';
           widgetBadge.className = 'pricing-widget-status-badge unlocked';
         }
-        if (widgetTitle) widgetTitle.textContent = `🔓 ${su.pricingTitle || 'PRICING'}`;
-        if (widgetSubtext) widgetSubtext.textContent = su.subUnlocked || 'Instant Access';
-        if (widgetCounter) widgetCounter.textContent = `1/1 ${su.counterUnlocked || 'Unlocked'}`;
+        if (widgetTitle) widgetTitle.textContent = '🔓 PRICING';
+        if (widgetSubtext) widgetSubtext.textContent = 'Instant Access';
+        if (widgetCounter) widgetCounter.textContent = '1/1 Unlocked';
       } else {
         pricingWidget.classList.remove('unlocked');
         pricingWidget.classList.add('locked');
         if (widgetIcon) widgetIcon.textContent = '🔒';
         if (widgetBadge) {
-          widgetBadge.textContent = su.badgeLocked || 'Locked';
+          widgetBadge.textContent = 'Locked';
           widgetBadge.className = 'pricing-widget-status-badge locked';
         }
-        if (widgetTitle) widgetTitle.textContent = `🔒 ${su.pricingTitle || 'PRICING'}`;
-        if (widgetSubtext) widgetSubtext.textContent = su.subLocked || 'Watch 1 sample video to unlock';
-        if (widgetCounter) widgetCounter.textContent = `0/1 ${su.counterLocked || 'Videos Watched'}`;
+        if (widgetTitle) widgetTitle.textContent = '🔒 PRICING';
+        if (widgetSubtext) widgetSubtext.textContent = 'Watch 1 sample video to unlock';
+        if (widgetCounter) widgetCounter.textContent = '0/1 Videos Watched';
       }
     }
 
@@ -1920,11 +1873,14 @@
 
     function openPricingModal() {
       if (!pricingModal) return;
-      pricingModal.classList.add('active');
-      pricingModal.style.display = 'flex';
-      pricingModal.style.opacity = '1';
-      pricingModal.style.visibility = 'visible';
-      pricingModal.style.pointerEvents = 'auto';
+      pricingModal.style.display = '';
+      pricingModal.style.opacity = '';
+      pricingModal.style.visibility = '';
+      pricingModal.style.pointerEvents = '';
+      // Trigger smooth CSS fade + slide-up animation cleanly on next frame
+      requestAnimationFrame(() => {
+        pricingModal.classList.add('active');
+      });
       lockBodyScroll();
       if (lenisInstance) lenisInstance.stop();
       if (window.gtag) gtag('event', 'pricing_view', { event_category: 'Engagement' });
@@ -2035,7 +1991,7 @@
   // LENIS SMOOTH SCROLL ENGINE (DESKTOP ONLY — DISABLED ON MOBILE TOUCH)
   // =========================================================================
   function initLenisScroll() {
-    if (!isLowEnd && typeof Lenis !== 'undefined') {
+    if (!isMobile && typeof Lenis !== 'undefined') {
       if (!lenisInstance) {
         lenisInstance = new Lenis({
           duration: 0.8,
@@ -2060,11 +2016,7 @@
     }
   }
 
-  let lenisResizeTimer = null;
-  window.addEventListener('resize', () => {
-    clearTimeout(lenisResizeTimer);
-    lenisResizeTimer = setTimeout(initLenisScroll, 180);
-  }, { passive: true });
+  window.addEventListener('resize', initLenisScroll, { passive: true });
   window.addEventListener('DOMContentLoaded', initLenisScroll, { once: true });
   window.addEventListener('load', initLenisScroll, { once: true });
 
@@ -2119,7 +2071,7 @@
         return;
       }
 
-      // 4. Experience Timeline Modal
+      // 4. 4+ Years Experience Modal
       if (e.target.closest('#open-experience-modal-btn')) {
         if (inVisualEdit && clickedEditable) return;
         e.preventDefault();
@@ -2253,31 +2205,7 @@
       { id: 'crimson', name: 'Crimson Red', color: '#ef4444', rgb: '239, 68, 68' },
       { id: 'cyan', name: 'Neon Cyan', color: '#06b6d4', rgb: '6, 182, 212' },
       { id: 'gold', name: 'Royal Gold', color: '#f59e0b', rgb: '245, 158, 11' },
-      { id: 'rose', name: 'Sunset Rose', color: '#f43f5e', rgb: '244, 63, 94' },
-      { id: 'amber', name: 'Solar Amber', color: '#fb923c', rgb: '251, 146, 60' },
-      { id: 'tangerine', name: 'Coral Fire', color: '#ff6b4a', rgb: '255, 107, 74' },
-      { id: 'scarlet', name: 'Ruby Scarlet', color: '#dc2626', rgb: '220, 38, 38' },
-      { id: 'maroon', name: 'Wine Burgundy', color: '#be123c', rgb: '190, 18, 60' },
-      { id: 'magenta', name: 'Hot Magenta', color: '#ec4899', rgb: '236, 72, 153' },
-      { id: 'fuchsia', name: 'Electric Fuchsia', color: '#d946ef', rgb: '217, 70, 239' },
-      { id: 'violet', name: 'Ultra Violet', color: '#8b5cf6', rgb: '139, 92, 246' },
-      { id: 'indigo', name: 'Deep Indigo', color: '#6366f1', rgb: '99, 102, 241' },
-      { id: 'cobalt', name: 'Cobalt Sapphire', color: '#2563eb', rgb: '37, 99, 235' },
-      { id: 'sky', name: 'Sky Pulse', color: '#0ea5e9', rgb: '14, 165, 233' },
-      { id: 'aqua', name: 'Arctic Aqua', color: '#2dd4bf', rgb: '45, 212, 191' },
-      { id: 'teal', name: 'Ocean Teal', color: '#14b8a6', rgb: '20, 184, 166' },
-      { id: 'mint', name: 'Fresh Mint', color: '#34d399', rgb: '52, 211, 153' },
-      { id: 'jade', name: 'Jade Forest', color: '#22c55e', rgb: '34, 197, 94' },
-      { id: 'lime', name: 'Acid Lime', color: '#84cc16', rgb: '132, 204, 22' },
-      { id: 'chartreuse', name: 'Neon Chartreuse', color: '#a3e635', rgb: '163, 230, 53' },
-      { id: 'yellow', name: 'Cyber Yellow', color: '#eab308', rgb: '234, 179, 8' },
-      { id: 'bronze', name: 'Warm Bronze', color: '#d97706', rgb: '217, 119, 6' },
-      { id: 'copper', name: 'Molten Copper', color: '#ea580c', rgb: '234, 88, 12' },
-      { id: 'peach', name: 'Soft Peach', color: '#f97316', rgb: '249, 115, 22' },
-      { id: 'blush', name: 'Neon Pink', color: '#fb7185', rgb: '251, 113, 133' },
-      { id: 'lavender', name: 'Soft Lavender', color: '#c084fc', rgb: '192, 132, 252' },
-      { id: 'silver', name: 'Frost Silver', color: '#cbd5e1', rgb: '203, 213, 225' },
-      { id: 'slate', name: 'Graphite Ice', color: '#94a3b8', rgb: '148, 163, 184' }
+      { id: 'rose', name: 'Sunset Rose', color: '#f43f5e', rgb: '244, 63, 94' }
     ];
 
     window.applySiteTheme = function(themeId) {
@@ -2662,31 +2590,31 @@
           {
             icon: '🤖',
             title: 'AI Video Ads',
-            desc: 'Sample starter package — replace with your script, AI visuals & voiceover workflow',
+            desc: 'Original Script + AI Characters + ElevenLabs Voiceover + Sound & Edit',
             service: 'AI Video Production',
             rows: [
-              { label: 'Standard (With End Tag)', price: '₹999', sub: 'Up to 30s • 2 revisions • 3-day delivery' },
-              { label: 'Commercial (Clean Export)', price: '₹1,999', sub: 'Up to 60s • Full rights • 5-day delivery' }
+              { label: 'With Watermark (Last 3s)', price: '₹250', sub: 'Up to 60s • 3-second end tag' },
+              { label: 'Without Watermark', price: '₹300', sub: 'Up to 60s • 100% Clean / Commercial' }
             ]
           },
           {
             icon: '🎨',
             title: 'Motion Graphics',
-            desc: 'Custom titles, kinetic typography, VFX & sound design for brands',
+            desc: '3D Typography + Kinetic VFX + Sound Design + Custom Script',
             service: 'Video Editing',
             rows: [
-              { label: 'Up to 30s:', price: '₹1,499', sub: '' },
-              { label: 'Up to 60s:', price: '₹2,999', sub: '' },
-              { label: 'Up to 90s:', price: '₹4,499', sub: '' }
+              { label: 'Up to 30s:', price: '₹1,000', sub: '' },
+              { label: 'Up to 60s:', price: '₹2,000', sub: '' },
+              { label: 'Up to 90s:', price: '₹3,000', sub: '' }
             ]
           },
           {
             icon: '✂️',
             title: 'Footage Editing',
-            desc: 'YouTube videos, podcasts & short-form reels from your raw clips',
+            desc: 'Pacing, Retention Hooks & Kinetic Subtitles for your raw footage',
             service: 'Video Editing',
             rows: [
-              { label: 'Standard Rate', price: '₹999 / video', sub: 'Sample rate • Update currency & terms anytime' }
+              { label: 'Standard Rate', price: '₹500 / minute', sub: 'High retention style' }
             ]
           }
         ];
@@ -2750,10 +2678,6 @@
       const grid = document.querySelector('#services .services-grid-4');
       if (!grid || !Array.isArray(window.portfolioServices)) return;
 
-      const sig = JSON.stringify(window.portfolioServices);
-      if (grid.dataset.renderSig === sig && grid.children.length > 0) return;
-      grid.dataset.renderSig = sig;
-
       grid.innerHTML = window.portfolioServices.map((svc, idx) => {
         const hasLogo = Boolean(svc.logoUrl && svc.logoUrl.trim());
         const iconEl = hasLogo
@@ -2781,10 +2705,6 @@
     function renderStatsBar() {
       const bar = document.querySelector('#stats .stats-bar');
       if (!bar || !Array.isArray(window.portfolioStats)) return;
-
-      const sig = JSON.stringify(window.portfolioStats);
-      if (bar.dataset.renderSig === sig && bar.children.length > 0) return;
-      bar.dataset.renderSig = sig;
 
       bar.innerHTML = window.portfolioStats.map((st, idx) => {
         const hasLogo = Boolean(st.logoUrl && st.logoUrl.trim());
@@ -2825,8 +2745,10 @@
           inner = `<img src="${escapeHtml(customUrl)}" alt="${escapeHtml(preset.label)}" class="social-custom-img" decoding="sync">`;
         } else if (preset.defaultImg) {
           inner = `<img src="${escapeHtml(preset.defaultImg)}" alt="${escapeHtml(preset.label)}" class="${isFooter ? 'footer-fiverr-img' : 'fiverr-icon-img'}" decoding="sync">`;
+        } else if (isFooter) {
+          inner = escapeHtml(preset.short || 'WEB');
         } else {
-          inner = preset.svg || escapeHtml(preset.short || 'WEB');
+          inner = preset.svg || escapeHtml(preset.short);
         }
         return `<a href="${escapeHtml(item.url.trim())}" data-edit-link="link_${escapeHtml(item.platform)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(preset.label)}" class="social-link">${inner}</a>`;
       };
@@ -2903,10 +2825,6 @@
     function renderTechGrid() {
       const grid = document.querySelector('#skills .tech-grid');
       if (!grid || !Array.isArray(window.portfolioTools)) return;
-
-      const sig = JSON.stringify(window.portfolioTools);
-      if (grid.dataset.renderSig === sig && grid.children.length > 0) return;
-      grid.dataset.renderSig = sig;
 
       grid.innerHTML = window.portfolioTools.map((tool, idx) => {
         const customUrl = (tool.logoUrl || '').trim();
@@ -3028,7 +2946,7 @@
               </div>
             </div>
             <button type="button" class="btn-primary pricing-cta-btn" data-service="${escapeHtml(pkg.service || 'Video Editing')}" style="margin-top: 24px; width: 100%; justify-content: center;">
-              ${escapeHtml((window.portfolioSiteUi && window.portfolioSiteUi.pricingCta) || 'Custom Offer & More Info →')}
+              Custom Offer &amp; More Info →
             </button>
           </div>
         `;
@@ -3121,7 +3039,7 @@
         if (settings.footage_pkg_title) p[2].title = settings.footage_pkg_title;
         if (settings.footage_pkg_desc) p[2].desc = settings.footage_pkg_desc;
         if (settings.footage_rate_price || settings.footage_rate_unit) {
-          p[2].rows[0].price = `${settings.footage_rate_price || '₹999'} ${settings.footage_rate_unit || '/ video'}`.trim();
+          p[2].rows[0].price = `${settings.footage_rate_price || '₹500'} ${settings.footage_rate_unit || '/ minute'}`.trim();
         }
         if (settings.footage_rate_sub) p[2].rows[0].sub = settings.footage_rate_sub;
       }
@@ -3150,7 +3068,7 @@
       if (loginHint) {
         loginHint.innerHTML = live
           ? 'Connected to your secure Google Apps Script backend. Enter your Admin password to unlock Visual Live-Edit Mode.'
-          : 'Preview password: <code>demo1234</code>';
+          : 'Prototype Preview Mode active. Enter <code>demo1234</code> to launch Visual Live-Edit Mode right on the website.';
       }
     }
 
@@ -3193,21 +3111,10 @@
       return snap;
     }
 
-    const veUndoBtn = document.getElementById('ve-undo-btn');
-    const veRedoBtn = document.getElementById('ve-redo-btn');
-    const UNDO_MAX = 40;
-    let undoStack = [];
-    let redoStack = [];
-    let lastTrackedSnap = null;
-    let lastTrackedSig = '';
-    let historyTimer = null;
-    let isApplyingHistory = false;
-
-    function buildEditorSnapshot() {
+    function captureSavedSnapshot() {
       seedDefaultsFromDom();
-      const useDraftVideos = modal && modal.classList.contains('active') && dashboardView && dashboardView.style.display !== 'none' && Array.isArray(draftProjects);
-      return {
-        projects: deepClone(useDraftVideos ? draftProjects : (window.projectsData || defaultProjectsData)),
+      lastSavedSnapshot = {
+        projects: deepClone(window.projectsData || defaultProjectsData),
         settings: collectAllVisualSettings(),
         categories: deepClone(window.portfolioCategories),
         services: deepClone(window.portfolioServices),
@@ -3221,135 +3128,28 @@
       };
     }
 
-    function snapshotSignature(snap) {
-      try {
-        return JSON.stringify(snap);
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function updateUndoRedoButtons() {
-      if (veUndoBtn) {
-        veUndoBtn.disabled = undoStack.length === 0;
-        veUndoBtn.title = undoStack.length > 0 ? `Undo (Ctrl+Z) — ${undoStack.length} step${undoStack.length === 1 ? '' : 's'}` : 'Undo (Ctrl+Z)';
-      }
-      if (veRedoBtn) {
-        veRedoBtn.disabled = redoStack.length === 0;
-        veRedoBtn.title = redoStack.length > 0 ? `Redo (Ctrl+Shift+Z) — ${redoStack.length} step${redoStack.length === 1 ? '' : 's'}` : 'Redo (Ctrl+Shift+Z)';
-      }
-    }
-
-    function initHistoryBaseline() {
-      clearTimeout(historyTimer);
-      undoStack = [];
-      redoStack = [];
-      lastTrackedSnap = buildEditorSnapshot();
-      lastTrackedSig = snapshotSignature(lastTrackedSnap);
-      updateUndoRedoButtons();
-    }
-
-    function pushHistorySnapshot() {
-      if (isApplyingHistory || !document.body.classList.contains('is-visual-edit-mode')) return;
-      clearTimeout(historyTimer);
-      const nextSnap = buildEditorSnapshot();
-      const nextSig = snapshotSignature(nextSnap);
-      if (!nextSig || nextSig === lastTrackedSig) return;
-      if (lastTrackedSnap) {
-        undoStack.push(lastTrackedSnap);
-        if (undoStack.length > UNDO_MAX) undoStack.shift();
-      }
-      redoStack = [];
-      lastTrackedSnap = nextSnap;
-      lastTrackedSig = nextSig;
-      updateUndoRedoButtons();
-    }
-
-    function scheduleHistoryCapture(delayMs) {
-      if (isApplyingHistory || !document.body.classList.contains('is-visual-edit-mode')) return;
-      clearTimeout(historyTimer);
-      historyTimer = setTimeout(pushHistorySnapshot, delayMs || 280);
-    }
-
-    function applyEditorSnapshot(snap) {
-      if (!snap) return;
-      isApplyingHistory = true;
-      clearTimeout(historyTimer);
-      try {
-        window.portfolioCategories = deepClone(snap.categories);
-        window.portfolioServices = deepClone(snap.services);
-        window.portfolioTools = deepClone(snap.tools);
-        window.portfolioStats = deepClone(snap.stats);
-        window.portfolioSocialLinks = deepClone(snap.socialLinks);
-        window.portfolioContactServices = deepClone(snap.contactServices);
-        window.portfolioFaqs = deepClone(snap.faqs);
-        window.portfolioTimeline = deepClone(snap.timeline);
-        window.portfolioPricingPackages = deepClone(snap.pricingPackages);
-        window.projectsData = deepClone(snap.projects);
-
-        renderAllProjects(window.projectsData);
-        applyPortfolioSettings(deepClone(snap.settings));
-        if (typeof window.applySiteTheme === 'function') {
-          window.applySiteTheme((snap.settings && snap.settings.site_theme) || 'orange');
-        }
-        syncEditableDomFlags();
-
-        if (modal && modal.classList.contains('active') && dashboardView && dashboardView.style.display !== 'none') {
-          draftProjects = deepClone(window.projectsData);
-          if (typeof renderAdminVideosList === 'function') renderAdminVideosList();
-        }
-
-        lastTrackedSnap = deepClone(snap);
-        lastTrackedSig = snapshotSignature(lastTrackedSnap);
-      } finally {
-        isApplyingHistory = false;
-        updateUndoRedoButtons();
-      }
-    }
-
-    function performUndo() {
-      if (!document.body.classList.contains('is-visual-edit-mode')) return;
-      // Flush pending typed edit first so Ctrl+Z cleanly undoes the word just typed
-      if (historyTimer) {
-        clearTimeout(historyTimer);
-        historyTimer = null;
-        pushHistorySnapshot();
-      }
-      if (undoStack.length === 0) {
-        showVisualToast('Nothing to undo');
-        return;
-      }
-      const prevSnap = undoStack.pop();
-      if (lastTrackedSnap) redoStack.push(lastTrackedSnap);
-      applyEditorSnapshot(prevSnap);
-      setVisualStatus(`Undid last change (${undoStack.length} undo left)`);
-      showVisualToast('↩ Undo');
-    }
-
-    function performRedo() {
-      if (!document.body.classList.contains('is-visual-edit-mode')) return;
-      if (redoStack.length === 0) {
-        showVisualToast('Nothing to redo');
-        return;
-      }
-      const nextSnap = redoStack.pop();
-      if (lastTrackedSnap) undoStack.push(lastTrackedSnap);
-      applyEditorSnapshot(nextSnap);
-      setVisualStatus(`Redid change (${redoStack.length} redo left)`);
-      showVisualToast('↪ Redo');
-    }
-
-    function captureSavedSnapshot() {
-      lastSavedSnapshot = buildEditorSnapshot();
-    }
-
     function restoreLastSavedLayout() {
       if (!lastSavedSnapshot) {
         showVisualToast('No saved snapshot available yet.', true);
         return;
       }
-      applyEditorSnapshot(lastSavedSnapshot);
-      pushHistorySnapshot();
+      window.portfolioCategories = deepClone(lastSavedSnapshot.categories);
+      window.portfolioServices = deepClone(lastSavedSnapshot.services);
+      window.portfolioTools = deepClone(lastSavedSnapshot.tools);
+      window.portfolioStats = deepClone(lastSavedSnapshot.stats);
+      window.portfolioSocialLinks = deepClone(lastSavedSnapshot.socialLinks);
+      window.portfolioContactServices = deepClone(lastSavedSnapshot.contactServices);
+      window.portfolioFaqs = deepClone(lastSavedSnapshot.faqs);
+      window.portfolioTimeline = deepClone(lastSavedSnapshot.timeline);
+      window.portfolioPricingPackages = deepClone(lastSavedSnapshot.pricingPackages);
+      window.projectsData = deepClone(lastSavedSnapshot.projects);
+
+      renderAllProjects(window.projectsData);
+      applyPortfolioSettings(deepClone(lastSavedSnapshot.settings));
+      if (typeof window.applySiteTheme === 'function') {
+        window.applySiteTheme((lastSavedSnapshot.settings && lastSavedSnapshot.settings.site_theme) || 'orange');
+      }
+      syncEditableDomFlags();
       setVisualStatus('Restored to last saved layout ✅');
       showVisualToast('Reset complete — restored last saved layout ✅');
     }
@@ -3411,7 +3211,6 @@
         window.portfolioSettings[activeIconKey] = cleanIcon;
       }
       syncDynamicJsonIntoSettings();
-      pushHistorySnapshot();
       setVisualStatus(`Updated icon -> ${cleanIcon} (remember to Save & Publish)`);
       hideIconPicker();
     }
@@ -3438,7 +3237,7 @@
           const img = new Image();
           img.onerror = () => reject(new Error('Invalid image file.'));
           img.onload = () => {
-            const maxDim = kind === 'thumb' ? 1280 : (kind === 'hero-face' ? 1200 : 256);
+            const maxDim = kind === 'thumb' ? 1280 : 256;
             let w = img.naturalWidth || img.width;
             let h = img.naturalHeight || img.height;
             if (w > maxDim || h > maxDim) {
@@ -3452,13 +3251,12 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
 
-            const isJpeg = (kind === 'thumb');
-            const mimeType = isJpeg ? 'image/jpeg' : 'image/png';
-            const dataUrl = isJpeg
+            const mimeType = kind === 'thumb' ? 'image/jpeg' : 'image/png';
+            const dataUrl = kind === 'thumb'
               ? canvas.toDataURL('image/jpeg', 0.85)
               : canvas.toDataURL('image/png');
             const base64Data = dataUrl.split(',')[1] || '';
-            const safeExt = isJpeg ? 'jpg' : 'png';
+            const safeExt = kind === 'thumb' ? 'jpg' : 'png';
             const baseName = (file.name || 'upload').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_');
             resolve({ fileName: `${baseName}.${safeExt}`, mimeType, base64Data });
           };
@@ -3720,14 +3518,14 @@
         const plat = item.platform || 'custom';
         return `
         <div class="vm-social-row" data-social-row-idx="${idx}">
-          <div class="vm-logo-preview" title="Preview">${buildSocialPreviewInner(plat, item.customLogoUrl)}</div>
+          <div class="vm-logo-preview" title="Live Logo Preview">${buildSocialPreviewInner(plat, item.customLogoUrl)}</div>
           <select class="form-input form-select vm-social-platform" data-idx="${idx}">
             ${optionsHtml(plat)}
           </select>
-          <input type="text" class="form-input vm-social-url" data-idx="${idx}" value="${escapeHtml(item.url || '')}" placeholder="URL (blank = hide)">
+          <input type="text" class="form-input vm-social-url" data-idx="${idx}" value="${escapeHtml(item.url || '')}" placeholder="Profile/Page URL (Blank = Hide)">
           <div class="ve-upload-wrap">
-            <input type="text" id="vm-social-img-${idx}" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Custom logo URL">
-            <button type="button" class="ve-upload-btn" data-upload-target="vm-social-img-${idx}" data-upload-kind="logo" title="Upload logo">📤</button>
+            <input type="text" id="vm-social-img-${idx}" class="form-input vm-social-img" data-idx="${idx}" value="${escapeHtml(item.customLogoUrl || '')}" placeholder="Optional Custom Logo URL">
+            <button type="button" class="ve-upload-btn" data-upload-target="vm-social-img-${idx}" data-upload-kind="logo" title="Upload PNG/SVG Logo (64-128px)">📤</button>
           </div>
           <button type="button" class="admin-del-btn vm-del-social-btn" data-del-social-idx="${idx}">×</button>
         </div>`;
@@ -3750,13 +3548,6 @@
         const url = row.querySelector('.vm-tool-logo-input')?.value || '';
         if (preview) preview.innerHTML = buildSoftwarePreviewInner(presetKey, url);
       };
-      const refreshHeroPreview = (inputId, previewId, fallbackSrc) => {
-        const inp = document.getElementById(inputId);
-        const box = document.getElementById(previewId);
-        if (!box) return;
-        const src = (inp && inp.value.trim()) ? inp.value.trim() : fallbackSrc;
-        box.innerHTML = `<img src="${escapeHtml(src)}" alt="">`;
-      };
       mediaModal.addEventListener('change', (e) => {
         if (e.target.closest('.vm-social-platform')) refreshSocialRowPreview(e.target.closest('.vm-social-row'));
         if (e.target.closest('.vm-tool-preset')) refreshTechRowPreview(e.target.closest('.vm-tech-row'));
@@ -3764,15 +3555,8 @@
       mediaModal.addEventListener('input', (e) => {
         if (e.target.closest('.vm-social-img')) refreshSocialRowPreview(e.target.closest('.vm-social-row'));
         if (e.target.closest('.vm-tool-logo-input')) refreshTechRowPreview(e.target.closest('.vm-tech-row'));
-        if (e.target.id === 'vm-hero-face-input') refreshHeroPreview('vm-hero-face-input', 'vm-hero-face-preview', 'images/hero-face.webp');
       });
       mediaModal.addEventListener('click', (e) => {
-        if (e.target.closest('#vm-reset-hero-face-btn')) {
-          const inp = document.getElementById('vm-hero-face-input');
-          if (inp) inp.value = 'images/hero-face.webp';
-          refreshHeroPreview('vm-hero-face-input', 'vm-hero-face-preview', 'images/hero-face.webp');
-          return;
-        }
         const comboBtn = e.target.closest('.vm-combo-btn');
         if (comboBtn) {
           e.preventDefault();
@@ -3787,49 +3571,8 @@
       mediaModal._previewBound = true;
     }
 
-    function closeOtherEditPanels(exceptId) {
-      if (exceptId !== 'visual-media-modal' && mediaModal && mediaModal.classList.contains('active')) {
-        applyVisualMediaChanges(true);
-        closePresetPopover();
-        mediaModal.classList.remove('active');
-      }
-      if (exceptId !== 'admin-dev-modal' && modal && modal.classList.contains('active')) {
-        if (sessionPassword && dashboardView && dashboardView.style.display !== 'none' && Array.isArray(draftProjects)) {
-          window.projectsData = draftProjects.map(item => Object.assign({}, item));
-          renderAllProjects(window.projectsData);
-        }
-        modal.classList.remove('active');
-      }
-      if (exceptId !== 'visual-cv-modal') {
-        const cvMod = document.getElementById('visual-cv-modal');
-        if (cvMod && cvMod.classList.contains('active')) cvMod.classList.remove('active');
-      }
-      if (exceptId !== 'visual-ai-modal') {
-        const aiMod = document.getElementById('visual-ai-modal');
-        if (aiMod && aiMod.classList.contains('active')) aiMod.classList.remove('active');
-      }
-      if (exceptId !== 'visual-lang-modal') {
-        const langMod = document.getElementById('visual-lang-modal');
-        if (langMod && langMod.classList.contains('active')) langMod.classList.remove('active');
-      }
-      if (exceptId !== 'visual-theme-picker') {
-        const tp = document.getElementById('visual-theme-picker');
-        if (tp) tp.classList.remove('active');
-      }
-      hideIconPicker();
-      if (typeof closePresetPopover === 'function') closePresetPopover();
-    }
-
     function openVisualMediaModal() {
       if (!mediaModal) return;
-      closeOtherEditPanels('visual-media-modal');
-
-      const heroFaceEl = document.getElementById('hero-face-img');
-      const heroFaceInput = document.getElementById('vm-hero-face-input');
-      const heroFacePrev = document.getElementById('vm-hero-face-preview');
-      const heroFaceSrc = (heroFaceEl && heroFaceEl.getAttribute('src')) || 'images/hero-face.webp';
-      if (heroFaceInput) heroFaceInput.value = heroFaceSrc;
-      if (heroFacePrev) heroFacePrev.innerHTML = `<img src="${escapeHtml(heroFaceSrc)}" alt="Hero Portrait">`;
 
       renderMediaModalSocialRows();
 
@@ -3837,9 +3580,9 @@
       if (svcLogosEl && Array.isArray(window.portfolioServices)) {
         svcLogosEl.innerHTML = window.portfolioServices.map((svc, idx) => `
           <div class="admin-field">
-            <label for="vm-svc-logo-${idx}">${escapeHtml(svc.title)} (${escapeHtml(svc.icon || '🎬')})</label>
+            <label for="vm-svc-logo-${idx}">${escapeHtml(svc.title)} (128×128 px PNG/SVG • Blank = Emoji "${escapeHtml(svc.icon || '🎬')}")</label>
             <div class="ve-upload-wrap">
-              <input type="text" id="vm-svc-logo-${idx}" class="form-input vm-svc-logo-input" data-svc-idx="${idx}" value="${escapeHtml(svc.logoUrl || '')}" placeholder="Blank = emoji">
+              <input type="text" id="vm-svc-logo-${idx}" class="form-input vm-svc-logo-input" data-svc-idx="${idx}" value="${escapeHtml(svc.logoUrl || '')}" placeholder="https://... or upload 128×128 px PNG">
               <button type="button" class="ve-upload-btn" data-upload-target="vm-svc-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
             </div>
           </div>
@@ -3853,17 +3596,17 @@
           const presetKey = tool.presetLogo || 'none';
           return `
           <div class="vm-tech-row" data-tech-row-idx="${idx}">
-            <div class="vm-logo-preview" title="Preview">${buildSoftwarePreviewInner(presetKey, tool.logoUrl)}</div>
+            <div class="vm-logo-preview" title="Live Logo Preview">${buildSoftwarePreviewInner(presetKey, tool.logoUrl)}</div>
             <span class="vm-tool-label">${escapeHtml(tool.name)}</span>
             <div class="vm-combo-wrap">
               <input type="hidden" class="vm-tool-preset" data-tool-idx="${idx}" value="${escapeHtml(presetKey)}">
-              <button type="button" class="form-input vm-combo-btn" data-selected="${escapeHtml(presetKey)}" title="Search presets">
+              <button type="button" class="form-input vm-combo-btn" data-selected="${escapeHtml(presetKey)}" title="Click to search & pick a logo">
                 <span class="vm-combo-label">${escapeHtml(getSoftwareLabel(presetKey))}</span>
                 <span class="vm-combo-caret" aria-hidden="true">▾</span>
               </button>
             </div>
             <div class="ve-upload-wrap">
-              <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Custom logo URL">
+              <input type="text" id="vm-tool-logo-${idx}" class="form-input vm-tool-logo-input" data-tool-idx="${idx}" value="${escapeHtml(tool.logoUrl || '')}" placeholder="Optional Custom Logo URL">
               <button type="button" class="ve-upload-btn" data-upload-target="vm-tool-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
             </div>
           </div>`;
@@ -3874,9 +3617,9 @@
       if (statsLogosEl && Array.isArray(window.portfolioStats)) {
         statsLogosEl.innerHTML = window.portfolioStats.map((st, idx) => `
           <div class="admin-field">
-            <label for="vm-stat-logo-${idx}">${escapeHtml(st.label)} (${escapeHtml(st.icon || '🏆')})</label>
+            <label for="vm-stat-logo-${idx}">${escapeHtml(st.label)} (128×128 px PNG/SVG • Blank = Emoji "${escapeHtml(st.icon || '🏆')}")</label>
             <div class="ve-upload-wrap">
-              <input type="text" id="vm-stat-logo-${idx}" class="form-input vm-stat-logo-input" data-stat-idx="${idx}" value="${escapeHtml(st.logoUrl || '')}" placeholder="Blank = emoji">
+              <input type="text" id="vm-stat-logo-${idx}" class="form-input vm-stat-logo-input" data-stat-idx="${idx}" value="${escapeHtml(st.logoUrl || '')}" placeholder="https://... or upload 128×128 px PNG">
               <button type="button" class="ve-upload-btn" data-upload-target="vm-stat-logo-${idx}" data-upload-kind="logo">📤 Upload</button>
             </div>
           </div>
@@ -3894,17 +3637,9 @@
       syncEditableDomFlags();
 
       if (veLockStateEl) {
-        const isOff = window.pricingLockRequired === false;
-        veLockStateEl.textContent = isOff ? 'OFF' : 'ON';
-        if (veToggleLockBtn) {
-          const firstNode = veToggleLockBtn.firstChild;
-          if (firstNode && firstNode.nodeType === 3) {
-            firstNode.textContent = `${isOff ? '🔓' : '🔒'} Pricing Lock: `;
-          }
-        }
+        veLockStateEl.textContent = window.pricingLockRequired === false ? 'No' : 'Yes';
       }
       setVisualStatus('Click any text, icon or + Add button to edit live');
-      initHistoryBaseline();
     }
 
     function exitVisualEditMode() {
@@ -3914,10 +3649,6 @@
       if (mediaModal) mediaModal.classList.remove('active');
       const cvMod = document.getElementById('visual-cv-modal');
       if (cvMod) cvMod.classList.remove('active');
-      const aiMod = document.getElementById('visual-ai-modal');
-      if (aiMod) aiMod.classList.remove('active');
-      const langMod = document.getElementById('visual-lang-modal');
-      if (langMod) langMod.classList.remove('active');
       document.body.classList.remove('is-visual-edit-mode');
       syncEditableDomFlags();
       unlockBodyScroll();
@@ -4064,41 +3795,10 @@
       }
 
       setVisualStatus(`${textVal.length}/${maxLen} chars — click SAVE & PUBLISH 💾`);
-      scheduleHistoryCapture(280);
-    });
-
-    document.addEventListener('blur', (e) => {
-      if (!document.body.classList.contains('is-visual-edit-mode')) return;
-      if (e.target && e.target.closest && e.target.closest('[data-setting][contenteditable="true"]')) {
-        pushHistorySnapshot();
-      }
-    }, true);
-
-    document.addEventListener('click', (e) => {
-      if (!document.body.classList.contains('is-visual-edit-mode')) return;
-      if (e.target.closest('#ve-add-category-btn, #ve-add-svc-btn, #ve-add-stat-btn, #ve-add-tool-btn, #ve-add-faq-btn, #ve-add-time-btn, #ve-add-pkg-btn, #ve-add-cs-btn, [data-add-pkg-row], .ve-item-del-btn, .ve-chip-del-btn, .ve-row-del-btn, .admin-move-btn, .admin-del-btn, #admin-add-video-btn')) {
-        setTimeout(pushHistorySnapshot, 20);
-      }
     });
 
     document.addEventListener('keydown', (e) => {
       if (!document.body.classList.contains('is-visual-edit-mode')) return;
-      const keyLower = (e.key || '').toLowerCase();
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && (keyLower === 'z' || keyLower === 'y')) {
-        const activeTag = (document.activeElement && document.activeElement.tagName) || '';
-        const isNativeField = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
-        if (!isNativeField) {
-          e.preventDefault();
-          e.stopPropagation();
-          if (keyLower === 'y' || e.shiftKey) {
-            performRedo();
-          } else {
-            performUndo();
-          }
-          return;
-        }
-      }
       const el = e.target.closest('[data-setting][contenteditable="true"]');
       if (el && e.key === ' ') {
         e.stopPropagation();
@@ -4411,72 +4111,57 @@
         unlockBodyScroll();
       });
     }
-    function applyVisualMediaChanges(silent) {
-      // Save Hero Portrait
-      const heroFaceEl = document.getElementById('hero-face-img');
-      const heroFaceInput = document.getElementById('vm-hero-face-input');
-      if (heroFaceEl && heroFaceInput) {
-        const val = heroFaceInput.value.trim() || 'images/hero-face.webp';
-        heroFaceEl.src = val;
-        window.portfolioSettings = window.portfolioSettings || {};
-        window.portfolioSettings.img_hero_face = val;
-      }
-
-      // Save Social Links
-      const newSocials = [];
-      document.querySelectorAll('#vm-social-links-list .vm-social-row').forEach(row => {
-        const plat = row.querySelector('.vm-social-platform')?.value || 'custom';
-        const url = row.querySelector('.vm-social-url')?.value.trim() || '';
-        const customLogoUrl = row.querySelector('.vm-social-img')?.value.trim() || '';
-        newSocials.push({ platform: plat, url, customLogoUrl });
-      });
-      if (newSocials.length >= LIMITS.socials.min) {
-        window.portfolioSocialLinks = newSocials;
-      }
-      renderSocialBars();
-
-      // Save Services custom logo URLs
-      document.querySelectorAll('.vm-svc-logo-input').forEach(inp => {
-        const sIdx = Number(inp.getAttribute('data-svc-idx'));
-        if (window.portfolioServices && window.portfolioServices[sIdx]) {
-          window.portfolioServices[sIdx].logoUrl = inp.value.trim();
+    if (vmApplyBtn && mediaModal) {
+      vmApplyBtn.addEventListener('click', () => {
+        // Save Social Links
+        const newSocials = [];
+        document.querySelectorAll('#vm-social-links-list .vm-social-row').forEach(row => {
+          const plat = row.querySelector('.vm-social-platform')?.value || 'custom';
+          const url = row.querySelector('.vm-social-url')?.value.trim() || '';
+          const customLogoUrl = row.querySelector('.vm-social-img')?.value.trim() || '';
+          newSocials.push({ platform: plat, url, customLogoUrl });
+        });
+        if (newSocials.length >= LIMITS.socials.min) {
+          window.portfolioSocialLinks = newSocials;
         }
-      });
-      renderServicesGrid();
+        renderSocialBars();
 
-      // Save Tools preset + custom logo URLs
-      document.querySelectorAll('#vm-tech-logos-list .vm-tech-row').forEach(row => {
-        const tIdx = Number(row.getAttribute('data-tech-row-idx'));
-        if (window.portfolioTools && window.portfolioTools[tIdx]) {
-          const presetVal = row.querySelector('.vm-tool-preset')?.value || 'none';
-          const customUrl = row.querySelector('.vm-tool-logo-input')?.value.trim() || '';
-          window.portfolioTools[tIdx].presetLogo = presetVal;
-          window.portfolioTools[tIdx].logoUrl = customUrl;
-        }
-      });
-      renderTechGrid();
+        // Save Services custom logo URLs
+        document.querySelectorAll('.vm-svc-logo-input').forEach(inp => {
+          const sIdx = Number(inp.getAttribute('data-svc-idx'));
+          if (window.portfolioServices && window.portfolioServices[sIdx]) {
+            window.portfolioServices[sIdx].logoUrl = inp.value.trim();
+          }
+        });
+        renderServicesGrid();
 
-      // Save Stats custom logo URLs
-      document.querySelectorAll('.vm-stat-logo-input').forEach(inp => {
-        const stIdx = Number(inp.getAttribute('data-stat-idx'));
-        if (window.portfolioStats && window.portfolioStats[stIdx]) {
-          window.portfolioStats[stIdx].logoUrl = inp.value.trim();
-        }
-      });
-      renderStatsBar();
+        // Save Tools preset + custom logo URLs
+        document.querySelectorAll('#vm-tech-logos-list .vm-tech-row').forEach(row => {
+          const tIdx = Number(row.getAttribute('data-tech-row-idx'));
+          if (window.portfolioTools && window.portfolioTools[tIdx]) {
+            const presetVal = row.querySelector('.vm-tool-preset')?.value || 'none';
+            const customUrl = row.querySelector('.vm-tool-logo-input')?.value.trim() || '';
+            window.portfolioTools[tIdx].presetLogo = presetVal;
+            window.portfolioTools[tIdx].logoUrl = customUrl;
+          }
+        });
+        renderTechGrid();
 
-      syncDynamicJsonIntoSettings();
-      pushHistorySnapshot();
-      if (!silent) {
+        // Save Stats custom logo URLs
+        document.querySelectorAll('.vm-stat-logo-input').forEach(inp => {
+          const stIdx = Number(inp.getAttribute('data-stat-idx'));
+          if (window.portfolioStats && window.portfolioStats[stIdx]) {
+            window.portfolioStats[stIdx].logoUrl = inp.value.trim();
+          }
+        });
+        renderStatsBar();
+
+        syncDynamicJsonIntoSettings();
         mediaModal.classList.remove('active');
         unlockBodyScroll();
         setVisualStatus('Logos & Links applied — click SAVE & PUBLISH 💾');
         showVisualToast('Logos & Links updated across sections ✅');
-      }
-    }
-
-    if (vmApplyBtn && mediaModal) {
-      vmApplyBtn.addEventListener('click', () => applyVisualMediaChanges(false));
+      });
     }
 
     const addSocialBtn = document.getElementById('vm-add-social-btn');
@@ -4508,7 +4193,6 @@
     }
 
     function openAdminModal(openToDashboardDirectly) {
-      closeOtherEditPanels('admin-dev-modal');
       updateModeUI();
       if (loginError) loginError.textContent = '';
       if (saveStatus) {
@@ -4552,12 +4236,6 @@
     function renderAdminVideosList() {
       if (!videosListEl) return;
       if (videoCountEl) videoCountEl.textContent = String(draftProjects.length);
-      const eu = window.portfolioEditorUi || {};
-      const lblAllOnly = eu.optAllOnly || 'All Only';
-      const lblCarousel = eu.optCarousel || 'Carousel + All';
-      const lblHero = eu.optHero || 'Hero Showreel';
-      const lblEdit = eu.rowEdit || '✏️ Edit';
-      const lblDel = eu.rowDelete || 'Delete';
 
       videosListEl.innerHTML = draftProjects.map((item, idx) => {
         const placement = getPlacementValue(item);
@@ -4568,15 +4246,15 @@
               <div class="admin-video-sub">${escapeHtml(item.category)} • ID: ${escapeHtml(item.youtubeId)}</div>
             </div>
             <select class="admin-mini-select admin-row-placement" data-idx="${idx}">
-              <option value="All Only" ${placement === 'All Only' ? 'selected' : ''}>${escapeHtml(lblAllOnly)}</option>
-              <option value="Carousel + All" ${placement === 'Carousel + All' ? 'selected' : ''}>${escapeHtml(lblCarousel)}</option>
-              <option value="Hero Showreel" ${placement === 'Hero Showreel' ? 'selected' : ''}>${escapeHtml(lblHero)}</option>
+              <option value="All Only" ${placement === 'All Only' ? 'selected' : ''}>All Only</option>
+              <option value="Carousel + All" ${placement === 'Carousel + All' ? 'selected' : ''}>Carousel + All</option>
+              <option value="Hero Showreel" ${placement === 'Hero Showreel' ? 'selected' : ''}>Hero Showreel</option>
             </select>
             <div class="admin-video-actions">
-              <button type="button" class="admin-move-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move Up">⬆</button>
-              <button type="button" class="admin-move-btn" data-move-down="${idx}" ${idx === draftProjects.length - 1 ? 'disabled' : ''} title="Move Down">⬇</button>
-              <button type="button" class="admin-edit-btn" data-edit-idx="${idx}">${escapeHtml(lblEdit)}</button>
-              <button type="button" class="admin-del-btn" data-del-idx="${idx}">${escapeHtml(lblDel)}</button>
+              <button type="button" class="admin-move-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Move Up (Show earlier)">⬆</button>
+              <button type="button" class="admin-move-btn" data-move-down="${idx}" ${idx === draftProjects.length - 1 ? 'disabled' : ''} title="Move Down (Show later)">⬇</button>
+              <button type="button" class="admin-edit-btn" data-edit-idx="${idx}">✏️ Edit</button>
+              <button type="button" class="admin-del-btn" data-del-idx="${idx}">Delete</button>
             </div>
           </div>
         `;
@@ -4724,8 +4402,6 @@
     if (veVideosBtn) veVideosBtn.addEventListener('click', () => { hideThemePicker(); openAdminModal(true); });
     if (veMediaBtn) veMediaBtn.addEventListener('click', () => { hideThemePicker(); openVisualMediaModal(); });
     if (veResetBtn) veResetBtn.addEventListener('click', restoreLastSavedLayout);
-    if (veUndoBtn) veUndoBtn.addEventListener('click', performUndo);
-    if (veRedoBtn) veRedoBtn.addEventListener('click', performRedo);
 
     // Theme Color Swatch Picker Wiring
     const veThemeBtn = document.getElementById('ve-open-theme-btn');
@@ -4752,15 +4428,14 @@
       veThemeBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        hideIconPicker();
         if (themePicker.classList.contains('active')) {
           hideThemePicker();
           return;
         }
-        closeOtherEditPanels('visual-theme-picker');
-        unlockBodyScroll();
         const rect = veThemeBtn.getBoundingClientRect();
-        const left = Math.min(Math.max(12, rect.left), window.innerWidth - 328);
-        const top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 372));
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - 280);
+        const top = Math.min(rect.bottom + 8, window.innerHeight - 240);
         themePicker.style.left = `${left}px`;
         themePicker.style.top = `${top}px`;
         themePicker.classList.add('active');
@@ -4773,7 +4448,6 @@
         if (!btn) return;
         const picked = btn.getAttribute('data-theme-pick');
         window.applySiteTheme(picked);
-        pushHistorySnapshot();
         setVisualStatus(`Theme changed -> ${picked.toUpperCase()} (click SAVE & PUBLISH 💾)`);
         showVisualToast(`Theme set to ${picked.toUpperCase()} 🎨`);
       });
@@ -4954,7 +4628,8 @@
 
     const openCvModal = () => {
       if (!document.body.classList.contains('is-visual-edit-mode') || !cvModal) return;
-      closeOtherEditPanels('visual-cv-modal');
+      hideIconPicker();
+      hideThemePicker();
       if (cvEduInput) cvEduInput.value = (window.portfolioSettings && window.portfolioSettings.cv_education) || '';
       if (cvLangInput) cvLangInput.value = (window.portfolioSettings && window.portfolioSettings.cv_languages) || '';
       if (cvCustomRoleInput) cvCustomRoleInput.value = (window.portfolioSettings && window.portfolioSettings.cv_custom_role) || '';
@@ -5414,1175 +5089,16 @@
     if (cvPdfBtn) cvPdfBtn.addEventListener('click', downloadCvPdf);
     if (cvDocxBtn) cvDocxBtn.addEventListener('click', downloadCvDocx);
 
-    // =========================================================================
-    // OWNER-ONLY AI AUTO-FILL (GEMINI API VIA GOOGLE APPS SCRIPT BACKEND)
-    // API key stays safely inside Apps Script Script Properties (never frontend)
-    // =========================================================================
-    const veAiBtn = document.getElementById('ve-open-ai-btn');
-    const aiModal = document.getElementById('visual-ai-modal');
-    const closeAiBtn = document.getElementById('close-visual-ai-btn');
-    const aiInput = document.getElementById('ve-ai-input');
-    const aiChips = document.getElementById('ve-ai-chips');
-    const aiMicBtn = document.getElementById('ve-ai-mic-btn');
-    const aiGenBtn = document.getElementById('ve-ai-generate-btn');
-    const aiStatus = document.getElementById('ve-ai-status');
-
-    const SPEECH_LOCALE_MAP = {
-      'English': 'en-US',
-      'Hindi': 'hi-IN',
-      'Spanish': 'es-ES',
-      'French': 'fr-FR',
-      'German': 'de-DE',
-      'Portuguese': 'pt-BR',
-      'Arabic': 'ar-SA',
-      'Japanese': 'ja-JP',
-      'Korean': 'ko-KR',
-      'Chinese (Simplified)': 'zh-CN',
-      'Russian': 'ru-RU',
-      'Italian': 'it-IT',
-      'Turkish': 'tr-TR',
-      'Indonesian': 'id-ID',
-      'Dutch': 'nl-NL',
-      'Urdu': 'ur-PK',
-      'Bengali': 'bn-IN',
-      'Tamil': 'ta-IN',
-      'Telugu': 'te-IN',
-      'Marathi': 'mr-IN'
-    };
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let activeRecognition = null;
-    let isMicListening = false;
-
-    const getAiSpeakLabel = () => {
-      return (window.portfolioAiUi && window.portfolioAiUi.micBtn) || '🎤 Speak';
-    };
-
-    const stopAiMic = () => {
-      if (activeRecognition) {
-        try { activeRecognition.stop(); } catch (e) {}
-      }
-      isMicListening = false;
-      if (aiMicBtn) {
-        aiMicBtn.classList.remove('is-listening');
-        aiMicBtn.textContent = getAiSpeakLabel();
-      }
-    };
-
-    if (aiMicBtn) {
-      aiMicBtn.addEventListener('click', () => {
-        if (!SpeechRec) {
-          setAiStatus('Voice input requires Chrome, Edge, or Safari.', true);
-          return;
-        }
-        if (isMicListening) {
-          stopAiMic();
-          setAiStatus('Voice input stopped.');
-          return;
-        }
-        try {
-          const rec = new SpeechRec();
-          const siteLang = (window.portfolioSettings && window.portfolioSettings.site_language) || '';
-          // Auto-match active site language when set, otherwise let browser pick user's spoken language
-          if (siteLang && SPEECH_LOCALE_MAP[siteLang]) {
-            rec.lang = SPEECH_LOCALE_MAP[siteLang];
-          } else if (navigator.language) {
-            rec.lang = navigator.language;
-          }
-          rec.continuous = true;
-          rec.interimResults = false;
-          const baseText = aiInput ? aiInput.value.trim() : '';
-          let transcriptSoFar = '';
-
-          rec.onstart = () => {
-            isMicListening = true;
-            aiMicBtn.classList.add('is-listening');
-            aiMicBtn.textContent = '⏹ Stop';
-            setAiStatus('Listening... Speak naturally about your work.');
-          };
-          rec.onresult = (event) => {
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              if (event.results[i].isFinal) {
-                transcriptSoFar += (transcriptSoFar ? ' ' : '') + event.results[i][0].transcript.trim();
-              }
-            }
-            if (aiInput) {
-              aiInput.value = [baseText, transcriptSoFar].filter(Boolean).join(' ');
-            }
-          };
-          rec.onerror = (ev) => {
-            stopAiMic();
-            const code = ev && ev.error;
-            if (code === 'not-allowed' || code === 'service-not-allowed') {
-              setAiStatus('Microphone permission blocked. Allow mic in browser settings.', true);
-            } else {
-              setAiStatus('Could not capture voice. Please try again or type.', true);
-            }
-          };
-          rec.onend = () => {
-            isMicListening = false;
-            aiMicBtn.classList.remove('is-listening');
-            aiMicBtn.textContent = getAiSpeakLabel();
-          };
-
-          activeRecognition = rec;
-          rec.start();
-        } catch (err) {
-          stopAiMic();
-          setAiStatus('Microphone unavailable in this browser.', true);
-        }
-      });
-    }
-
-    const openAiModal = () => {
-      if (!document.body.classList.contains('is-visual-edit-mode') || !aiModal) return;
-      closeOtherEditPanels('visual-ai-modal');
-      stopAiMic();
-      if (aiStatus) {
-        aiStatus.textContent = '';
-        aiStatus.classList.remove('is-error');
-      }
-      aiModal.classList.add('active');
-      lockBodyScroll();
-      if (aiInput) setTimeout(() => aiInput.focus(), 60);
-    };
-
-    const closeAiModal = () => {
-      stopAiMic();
-      if (aiModal) aiModal.classList.remove('active');
-      unlockBodyScroll();
-    };
-
-    const aiChatEl = document.getElementById('ve-ai-chat');
-    const aiSendBtn = document.getElementById('ve-ai-send-btn');
-    const aiResetBtn = document.getElementById('ve-ai-reset-btn');
-    const aiProgressBar = document.getElementById('ve-ai-progress-bar');
-    const aiProgressPct = document.getElementById('ve-ai-progress-pct');
-    const aiChecklist = document.getElementById('ve-ai-checklist');
-
-    const AI_REQUIRED_PILLS = ['name', 'role', 'services', 'tools', 'experience', 'achievements', 'pricing', 'contact'];
-    let aiConversation = [];
-    let aiCollected = {};
-    let aiProgress = 0;
-
-    const matchSoftwarePreset = (toolName) => {
-      const q = String(toolName || '').toLowerCase();
-      if (!q || typeof SOFTWARE_LOGO_PRESETS !== 'object') return 'none';
-      const keys = Object.keys(SOFTWARE_LOGO_PRESETS).filter(k => k !== 'none');
-      const exact = keys.find(k => SOFTWARE_LOGO_PRESETS[k].label.toLowerCase().includes(q) || q.includes(k));
-      if (exact) return exact;
-      if (/premiere|\bpr\b/.test(q)) return 'premiere';
-      if (/after\s*effects|\bae\b/.test(q)) return 'aftereffects';
-      if (/davinci|resolve/.test(q)) return 'davinci';
-      if (/photoshop|\bps\b/.test(q)) return 'photoshop';
-      if (/illustrator|\bai\b/.test(q)) return 'illustrator';
-      if (/audition|\bau\b/.test(q)) return 'audition';
-      if (/capcut/.test(q)) return 'capcut';
-      if (/canva/.test(q)) return 'canva';
-      if (/figma/.test(q)) return 'figma';
-      if (/blender/.test(q)) return 'blender';
-      if (/eleven/.test(q)) return 'elevenlabs';
-      if (/midjourney/.test(q)) return 'midjourney';
-      return 'none';
-    };
-
-    const appendAiMsg = (text, role) => {
-      if (!aiChatEl || !text) return;
-      const div = document.createElement('div');
-      div.className = `ve-ai-msg ${role === 'user' ? 'is-user' : 'is-ai'}`;
-      div.textContent = String(text).trim();
-      aiChatEl.appendChild(div);
-      aiChatEl.scrollTop = aiChatEl.scrollHeight;
-    };
-
-    const updateAiProgressUI = (pct, statusMap) => {
-      const safePct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
-      aiProgress = safePct;
-      if (aiProgressBar) aiProgressBar.style.width = `${safePct}%`;
-      if (aiProgressPct) aiProgressPct.textContent = `${safePct}%`;
-      if (aiChecklist && statusMap && typeof statusMap === 'object') {
-        aiChecklist.querySelectorAll('.ve-ai-pill').forEach(pill => {
-          const req = pill.getAttribute('data-req');
-          const label = pill.textContent.replace(/^[✓○]\s*/, '').trim();
-          const done = Boolean(statusMap[req]);
-          pill.classList.toggle('is-done', done);
-          pill.textContent = `${done ? '✓' : '○'} ${label}`;
-        });
-      }
-      if (aiGenBtn) {
-        const ready = safePct >= 100;
-        aiGenBtn.disabled = !ready;
-        aiGenBtn.textContent = ready
-          ? '✨ Auto-Fill Entire Site (100%)'
-          : `✨ Auto-Fill Entire Site (${safePct}%)`;
-        aiGenBtn.title = ready
-          ? 'All details collected — click to fill your entire website!'
-          : 'Complete 100% of required details to unlock';
-      }
-    };
-
-    const computeDoneMap = (c) => {
-      const col = c || {};
-      const has = (v) => Boolean(v && String(v).trim().length >= 2);
-      return {
-        name: has(col.name),
-        role: has(col.role),
-        services: has(col.services),
-        tools: has(col.tools),
-        experience: has(col.experienceYears) || has(col.timelineNotes),
-        achievements: has(col.achievements),
-        pricing: has(col.pricing),
-        contact: has(col.contactEmail) || has(col.contactPhone) || has(col.location)
-      };
-    };
-
-    const resetAiInterview = () => {
-      aiConversation = [];
-      aiCollected = {};
-      aiProgress = 0;
-      if (aiChatEl) {
-        const welcome = (window.portfolioAiUi && window.portfolioAiUi.welcome)
-          || 'Hi! Tell me about yourself in any language (type or speak). I will ask quick follow-up questions until your portfolio is 100% ready, then auto-fill the entire website!';
-        aiChatEl.innerHTML = `<div class="ve-ai-msg is-ai" id="ve-ai-welcome-msg">${escapeHtml(welcome)}</div>`;
-      }
-      if (aiChips) aiChips.style.display = '';
-      if (aiInput) aiInput.value = '';
-      setAiStatus('');
-      updateAiProgressUI(0, {});
-    };
-
-    const setAiStatus = (msg, isErr) => {
-      if (!aiStatus) return;
-      aiStatus.textContent = msg || '';
-      aiStatus.classList.toggle('is-error', Boolean(isErr));
-    };
-
-    const applyAiGeneratedCopy = (copy) => {
-      if (!copy || typeof copy !== 'object') return 0;
-      let filledCount = 0;
-
-      const setTextKey = (key, val) => {
-        const clean = String(val || '').trim();
-        if (!clean) return;
-        window.portfolioSettings[key] = clean;
-        document.querySelectorAll(`[data-setting="${key}"]`).forEach(el => {
-          el.textContent = clean;
-        });
-        filledCount++;
-      };
-
-      // 1. Brand, Hero & Contact Identity
-      if (copy.identity && typeof copy.identity === 'object') {
-        const id = copy.identity;
-        setTextKey('brand_first', id.brandFirst);
-        setTextKey('brand_last', id.brandLast);
-        setTextKey('hero_first_name', id.heroFirstName || id.brandFirst);
-        setTextKey('hero_last_name', id.heroLastName || id.brandLast);
-        setTextKey('about_name_val', id.fullName);
-        if (id.fullName) {
-          setTextKey('copyright_text', `© 2026 ${String(id.fullName).trim()}. All rights reserved.`);
-        }
-        if (id.email) {
-          setTextKey('contact_email_val', id.email);
-          document.querySelectorAll('a.contact-link[data-setting="contact_email_val"]').forEach(a => {
-            a.href = `mailto:${String(id.email).trim()}`;
-          });
-        }
-        if (id.phone) {
-          setTextKey('contact_phone_val', id.phone);
-          document.querySelectorAll('a.contact-link[data-setting="contact_phone_val"]').forEach(a => {
-            a.href = `tel:${String(id.phone).replace(/[^\d+]/g, '')}`;
-          });
-        }
-        setTextKey('location', id.location);
-        setTextKey('location_worldwide', id.locationWorldwide || id.location);
-        setTextKey('availability', id.availability);
-        setTextKey('experience_years', id.experienceYears);
-        if (id.experienceYears) {
-          setTextKey('experience_years_label', `${String(id.experienceYears).trim()} Years`);
-          setTextKey('experience_modal_title', `${String(id.experienceYears).trim()} Years Career Timeline`);
-        }
-        setTextKey('highlight_label', id.highlightLabel);
-        setTextKey('subscribers_label', id.highlightLabel);
-      }
-
-      // 2. Hero Section
-      if (copy.hero && typeof copy.hero === 'object') {
-        setTextKey('hero_badge', copy.hero.badge);
-        setTextKey('hero_role', copy.hero.role);
-        setTextKey('hero_agency_line', copy.hero.agencyLine);
-        setTextKey('hero_tagline', copy.hero.tagline);
-        setTextKey('hero_subtext', copy.hero.subtext);
-        setTextKey('hero_gig_title', copy.hero.showreelTitle);
-        setTextKey('footer_tagline', copy.hero.footerTagline || copy.hero.tagline);
-        setTextKey('contact_lead', copy.hero.contactLead);
-      }
-
-      // 3. Services (4 cards)
-      if (Array.isArray(copy.services) && copy.services.length > 0) {
-        const defaultIcons = ['🎬', '✂️', '🎨', '🚀', '📱', '🎧'];
-        window.portfolioServices = copy.services.slice(0, LIMITS.services.max).map((svc, idx) => ({
-          icon: svc.icon || (window.portfolioServices && window.portfolioServices[idx] && window.portfolioServices[idx].icon) || defaultIcons[idx % defaultIcons.length],
-          logoUrl: (window.portfolioServices && window.portfolioServices[idx] && window.portfolioServices[idx].logoUrl) || '',
-          title: String(svc.title || '').trim().slice(0, 40) || `Service ${idx + 1}`,
-          desc: String(svc.desc || '').trim().slice(0, 180) || ''
-        }));
-        renderServicesGrid();
-        filledCount++;
-      }
-
-      // 4. Tools & Software (matched to 68 SVG presets!)
-      if (Array.isArray(copy.tools) && copy.tools.length > 0) {
-        window.portfolioTools = copy.tools.slice(0, LIMITS.tools.max).map(nm => {
-          const cleanName = String(typeof nm === 'string' ? nm : (nm && nm.name) || '').trim();
-          const preset = matchSoftwarePreset(cleanName);
-          return {
-            badge: cleanName.slice(0, 2).toUpperCase() || 'T',
-            name: cleanName,
-            badgeClass: 'tech-badge badge-custom',
-            presetLogo: preset,
-            logoUrl: ''
-          };
-        }).filter(t => t.name);
-        if (window.portfolioTools.length >= LIMITS.tools.min) {
-          renderTechGrid();
-          filledCount++;
-        }
-      }
-
-      // 5. Achievements / Stats (4 cards)
-      if (Array.isArray(copy.stats) && copy.stats.length >= LIMITS.stats.min) {
-        const defaultIcons = ['📦', '🤝', '🔥', '⚡'];
-        window.portfolioStats = copy.stats.slice(0, LIMITS.stats.max).map((st, idx) => ({
-          icon: st.icon || (window.portfolioStats && window.portfolioStats[idx] && window.portfolioStats[idx].icon) || defaultIcons[idx % defaultIcons.length],
-          logoUrl: (window.portfolioStats && window.portfolioStats[idx] && window.portfolioStats[idx].logoUrl) || '',
-          value: String(st.value || '').trim().slice(0, 16) || '100%',
-          label: String(st.label || '').trim().slice(0, 28) || 'Milestone'
-        }));
-        renderStatsBar();
-        filledCount++;
-      }
-
-      // 6. About Me
-      if (copy.about && typeof copy.about === 'object') {
-        setTextKey('about_heading', copy.about.heading);
-        setTextKey('about_bio', copy.about.bio);
-      }
-
-      // 7. Career Timeline
-      if (Array.isArray(copy.timeline) && copy.timeline.length >= LIMITS.timeline.min) {
-        window.portfolioTimeline = copy.timeline.slice(0, LIMITS.timeline.max).map(item => ({
-          year: String(item.year || '2026').trim().slice(0, 12),
-          title: String(item.title || 'Milestone').trim().slice(0, 40),
-          desc: String(item.desc || '').trim().slice(0, 140)
-        }));
-        renderTimelineItems();
-        filledCount++;
-      }
-
-      // 8. FAQs
-      if (Array.isArray(copy.faqs) && copy.faqs.length >= LIMITS.faqs.min) {
-        window.portfolioFaqs = copy.faqs.slice(0, LIMITS.faqs.max).map(item => ({
-          q: String(item.q || '').trim().slice(0, 100),
-          a: String(item.a || '').trim().slice(0, 220)
-        })).filter(x => x.q && x.a);
-        if (window.portfolioFaqs.length >= LIMITS.faqs.min) {
-          renderFaqAccordion();
-          filledCount++;
-        }
-      }
-
-      // 9. Pricing Packages (3 cards)
-      if (Array.isArray(copy.pricing) && copy.pricing.length >= LIMITS.pricingPackages.min) {
-        const defaultIcons = ['🤖', '🎨', '✂️'];
-        window.portfolioPricingPackages = copy.pricing.slice(0, LIMITS.pricingPackages.max).map((pkg, idx) => ({
-          icon: pkg.icon || defaultIcons[idx % defaultIcons.length],
-          title: String(pkg.title || `Package ${idx + 1}`).trim().slice(0, 32),
-          desc: String(pkg.desc || '').trim().slice(0, 110),
-          service: String(pkg.service || (copy.services && copy.services[0] && copy.services[0].title) || 'Video Editing').trim(),
-          rows: Array.isArray(pkg.rows) && pkg.rows.length > 0
-            ? pkg.rows.slice(0, LIMITS.pricingRows.max).map(r => ({
-              label: String(r.label || 'Standard').trim(),
-              price: String(r.price || 'Custom Quote').trim(),
-              sub: String(r.sub || '').trim()
-            }))
-            : [{ label: 'Starting From', price: 'Custom Quote', sub: 'Message for exact rate' }]
-        }));
-        renderPricingGrid();
-        filledCount++;
-      }
-
-      syncDynamicJsonIntoSettings();
-      if (filledCount > 0) pushHistorySnapshot();
-      return filledCount;
-    };
-
-    const sendAiInterviewMessage = () => {
-      stopAiMic();
-      const userMsg = aiInput ? aiInput.value.trim() : '';
-      if (!userMsg) return;
-      if (!hasLiveBackend() || !sessionPassword) {
-        setAiStatus('Connect Apps Script backend & unlock first.', true);
-        return;
-      }
-
-      appendAiMsg(userMsg, 'user');
-      aiConversation.push({ role: 'user', text: userMsg });
-      if (aiInput) aiInput.value = '';
-      if (aiChips) aiChips.style.display = 'none';
-
-      const prevSend = aiSendBtn ? aiSendBtn.innerHTML : 'Send →';
-      if (aiSendBtn) {
-        aiSendBtn.disabled = true;
-        aiSendBtn.innerHTML = '<span class="btn-inline-spinner"></span>...';
-      }
-      if (aiInput) aiInput.disabled = true;
-      setAiStatus('Analyzing your details...');
-
-      const language = (window.portfolioSettings && window.portfolioSettings.site_language) || 'English';
-      const abortCtrl = typeof AbortController === 'function' ? new AbortController() : null;
-      const timeoutId = abortCtrl ? setTimeout(() => abortCtrl.abort(), 30000) : null;
-
-      fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        signal: abortCtrl ? abortCtrl.signal : undefined,
-        body: JSON.stringify({
-          action: 'aiInterview',
-          password: sessionPassword,
-          language,
-          collected: aiCollected,
-          conversation: aiConversation.slice(-10)
-        })
-      })
-        .then(res => res.text())
-        .then(rawText => {
-          let data = null;
-          try { data = JSON.parse(rawText); } catch (e) {}
-          if (!data) {
-            setAiStatus('Invalid response from Apps Script. Check deployment.', true);
-            return;
-          }
-          if (data.ok && data.result) {
-            const r = data.result;
-            if (r.offTopic) {
-              appendAiMsg(r.reply || 'Please share details about your freelance work, skills, experience, pricing, or contact info.', 'ai');
-              setAiStatus('');
-              return;
-            }
-            if (r.collected && typeof r.collected === 'object') {
-              Object.keys(r.collected).forEach(k => {
-                const v = r.collected[k];
-                if (v !== undefined && v !== null && String(v).trim()) {
-                  aiCollected[k] = String(v).trim();
-                }
-              });
-            }
-            const doneMap = computeDoneMap(aiCollected);
-            const doneCount = Object.values(doneMap).filter(Boolean).length;
-            const computedPct = Math.round((doneCount / AI_REQUIRED_PILLS.length) * 100);
-            updateAiProgressUI(computedPct, doneMap);
-
-            const replyText = r.reply || (computedPct >= 100
-              ? '100% complete! Click "Auto-Fill Entire Site" below to build your full portfolio.'
-              : 'Got it! Please share the remaining highlighted details.');
-            appendAiMsg(replyText, 'ai');
-            aiConversation.push({ role: 'ai', text: replyText });
-            setAiStatus(computedPct >= 100 ? 'Ready! Click Auto-Fill Entire Site 🚀' : `${computedPct}% collected — answer the follow-up above.`);
-          } else {
-            setAiStatus((data && data.error) || 'Update Code.gs with aiInterview handler.', true);
-          }
-        })
-        .catch((err) => {
-          setAiStatus(err && err.name === 'AbortError'
-            ? 'Timed out after 30s. Please try sending again.'
-            : 'Network error calling Apps Script.', true);
-        })
-        .finally(() => {
-          if (timeoutId) clearTimeout(timeoutId);
-          if (aiSendBtn) {
-            aiSendBtn.disabled = false;
-            aiSendBtn.innerHTML = prevSend;
-          }
-          if (aiInput) {
-            aiInput.disabled = false;
-            aiInput.focus();
-          }
-        });
-    };
-
-    if (veAiBtn) veAiBtn.addEventListener('click', openAiModal);
-    if (closeAiBtn) closeAiBtn.addEventListener('click', closeAiModal);
-    if (aiResetBtn) aiResetBtn.addEventListener('click', resetAiInterview);
-    if (aiSendBtn) aiSendBtn.addEventListener('click', sendAiInterviewMessage);
-    if (aiInput) {
-      aiInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          sendAiInterviewMessage();
-        }
-      });
-      aiInput.addEventListener('focus', () => {
-        if (aiChatEl) {
-          setTimeout(() => { aiChatEl.scrollTop = aiChatEl.scrollHeight; }, 220);
-        }
-      });
-    }
-    if (aiModal) {
-      aiModal.addEventListener('click', (e) => {
-        if (e.target === aiModal) closeAiModal();
-      });
-    }
-    if (aiChips && aiInput) {
-      aiChips.addEventListener('click', (e) => {
-        const chip = e.target.closest('.ve-ai-chip');
-        if (!chip) return;
-        aiInput.value = chip.getAttribute('data-chip') || '';
-        aiInput.focus();
-      });
-    }
-    if (aiGenBtn) {
-      aiGenBtn.addEventListener('click', () => {
-        stopAiMic();
-        if (aiProgress < 100) {
-          setAiStatus('Please answer the follow-up questions to reach 100%.', true);
-          return;
-        }
-        if (!hasLiveBackend() || !sessionPassword) {
-          setAiStatus('Connect Apps Script backend & unlock first.', true);
-          return;
-        }
-
-        const language = (window.portfolioSettings && window.portfolioSettings.site_language) || 'English';
-        const prevHtml = aiGenBtn.innerHTML;
-        aiGenBtn.disabled = true;
-        aiGenBtn.innerHTML = '<span class="btn-inline-spinner"></span>Building Site...';
-        setAiStatus(`Building your complete portfolio in ${language}...`);
-
-        const abortCtrl = typeof AbortController === 'function' ? new AbortController() : null;
-        const timeoutId = abortCtrl ? setTimeout(() => abortCtrl.abort(), 45000) : null;
-
-        fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          signal: abortCtrl ? abortCtrl.signal : undefined,
-          body: JSON.stringify({
-            action: 'aiGenerate',
-            password: sessionPassword,
-            collected: aiCollected,
-            roughText: aiConversation.filter(m => m.role === 'user').map(m => m.text).join(' | '),
-            language
-          })
-        })
-          .then(res => res.text())
-          .then(rawText => {
-            let data = null;
-            try { data = JSON.parse(rawText); } catch (e) {}
-            if (!data) {
-              setAiStatus('Invalid response from Apps Script. Check deployment.', true);
-              return;
-            }
-            if (data.ok && data.copy) {
-              const count = applyAiGeneratedCopy(data.copy);
-              if (count > 0) {
-                closeAiModal();
-                setVisualStatus(`Entire website auto-filled! Ctrl+Z to undo or SAVE & PUBLISH 💾`);
-                showVisualToast(`🎉 Entire portfolio auto-filled! (Ctrl+Z to undo)`);
-              } else {
-                setAiStatus('AI returned empty text — try again.', true);
-              }
-            } else {
-              setAiStatus(data.error || 'Could not generate portfolio copy.', true);
-            }
-          })
-          .catch((err) => {
-            setAiStatus(err && err.name === 'AbortError'
-              ? 'Timed out after 45s. Please try again.'
-              : 'Network error calling Apps Script.', true);
-          })
-          .finally(() => {
-            if (timeoutId) clearTimeout(timeoutId);
-            aiGenBtn.disabled = aiProgress < 100;
-            aiGenBtn.innerHTML = prevHtml;
-          });
-      });
-    }
-
-    // =========================================================================
-    // OWNER-ONLY FULL-SITE LANGUAGE TRANSLATOR (GEMINI VIA APPS SCRIPT)
-    // Permanently updates editable text (saved to Google Sheet + Ctrl+Z undo)
-    // Zero external widget / zero lag for visitors
-    // =========================================================================
-    const veLangBtn = document.getElementById('ve-open-lang-btn');
-    const langModal = document.getElementById('visual-lang-modal');
-    const closeLangBtn = document.getElementById('close-visual-lang-btn');
-    const siteLangSelect = document.getElementById('ve-site-lang-select');
-    const translateSiteBtn = document.getElementById('ve-translate-site-btn');
-    const langStatus = document.getElementById('ve-lang-status');
-
-    const SKIP_TRANSLATE_KEYS = new Set([
-      'creator_credit',
-      'brand_first',
-      'brand_last',
-      'hero_first_name',
-      'hero_last_name',
-      'about_name_val',
-      'contact_email_val',
-      'contact_phone_val',
-      'copyright_text',
-      'experience_years',
-      'subscribers',
-      'total_views',
-      'stat3_val',
-      'client_satisfaction',
-      'site_language',
-      'site_theme',
-      'pricing_locked'
-    ]);
-
-    const setLangStatus = (msg, isErr) => {
-      if (!langStatus) return;
-      langStatus.textContent = msg || '';
-      langStatus.classList.toggle('is-error', Boolean(isErr));
-    };
-
-    const openLangModal = () => {
-      if (!document.body.classList.contains('is-visual-edit-mode') || !langModal) return;
-      closeOtherEditPanels('visual-lang-modal');
-      if (siteLangSelect && window.portfolioSettings && window.portfolioSettings.site_language) {
-        siteLangSelect.value = window.portfolioSettings.site_language;
-      }
-      setLangStatus('');
-      langModal.classList.add('active');
-      lockBodyScroll();
-    };
-
-    const closeLangModal = () => {
-      if (langModal) langModal.classList.remove('active');
-      unlockBodyScroll();
-    };
-
-    const collectAiUiMap = () => {
-      const getText = (id) => (document.getElementById(id)?.textContent || '').trim();
-      const chips = Array.from(document.querySelectorAll('#ve-ai-chips .ve-ai-chip')).map(btn => ({
-        label: (btn.textContent || '').trim(),
-        chip: (btn.getAttribute('data-chip') || '').trim()
-      }));
-      return {
-        eyebrow: getText('ve-ai-eyebrow'),
-        title: getText('ve-ai-title'),
-        progressLbl: getText('ve-ai-progress-lbl'),
-        welcome: getText('ve-ai-welcome-msg'),
-        micBtn: getText('ve-ai-mic-btn'),
-        sendBtn: getText('ve-ai-send-btn'),
-        placeholder: (document.getElementById('ve-ai-input')?.getAttribute('placeholder') || '').trim(),
-        chips
-      };
-    };
-
-    const applyAiUiMap = (aiUi) => {
-      if (!aiUi || typeof aiUi !== 'object') return;
-      const setT = (id, val) => {
-        const el = document.getElementById(id);
-        if (el && val) el.textContent = String(val).trim();
-      };
-      setT('ve-ai-eyebrow', aiUi.eyebrow);
-      setT('ve-ai-title', aiUi.title);
-      setT('ve-ai-progress-lbl', aiUi.progressLbl);
-      setT('ve-ai-welcome-msg', aiUi.welcome);
-      setT('ve-ai-mic-btn', aiUi.micBtn);
-      setT('ve-ai-send-btn', aiUi.sendBtn);
-      const inp = document.getElementById('ve-ai-input');
-      if (inp && aiUi.placeholder) inp.setAttribute('placeholder', String(aiUi.placeholder).trim());
-      if (Array.isArray(aiUi.chips)) {
-        const btns = document.querySelectorAll('#ve-ai-chips .ve-ai-chip');
-        aiUi.chips.forEach((c, i) => {
-          if (!btns[i] || !c) return;
-          if (c.label) btns[i].textContent = String(c.label).trim();
-          if (c.chip) btns[i].setAttribute('data-chip', String(c.chip).trim());
-        });
-      }
-      window.portfolioAiUi = aiUi;
-      try {
-        window.portfolioSettings.ai_ui_json = JSON.stringify(aiUi);
-      } catch (e) {}
-    };
-
-    const DEMO_PLACEHOLDER_WORDS = new Set(['your', 'brand', 'name', 'your name', 'your brand']);
-
-    const collectSiteUiMap = () => {
-      const su = window.portfolioSiteUi || {};
-      const selOpt = document.querySelector('#contact-service option[disabled]');
-      return {
-        pricingTitle: su.pricingTitle || 'PRICING',
-        badgeLocked: su.badgeLocked || 'Locked',
-        badgeUnlocked: su.badgeUnlocked || 'Unlocked',
-        subLocked: su.subLocked || 'Watch 1 sample video to unlock',
-        subUnlocked: su.subUnlocked || 'Instant Access',
-        counterLocked: su.counterLocked || 'Videos Watched',
-        counterUnlocked: su.counterUnlocked || 'Unlocked',
-        toastTitle: (document.querySelector('.pricing-toast-hi')?.textContent || 'Watch 1 sample video to unlock pricing!').trim(),
-        toastSub: (document.querySelector('.pricing-toast-en')?.textContent || 'Click any project video below to view full rates.').trim(),
-        pricingCta: su.pricingCta || (document.querySelector('.pricing-cta-btn')?.textContent || 'Custom Offer & More Info →').trim(),
-        phName: (document.getElementById('contact-name')?.getAttribute('placeholder') || 'Enter your name').trim(),
-        phSelect: (selOpt?.textContent || 'Select a service').trim(),
-        phMsg: (document.getElementById('contact-message')?.getAttribute('placeholder') || 'Type your message here (optional)...').trim(),
-        addDropdownOpt: (document.getElementById('ve-add-cs-btn')?.textContent || '+ Add Dropdown Option').trim(),
-        editDropdownHdr: (document.querySelector('.ve-cs-header')?.textContent || '✏️ Edit Dropdown Services (Live Mode)').trim()
-      };
-    };
-
-    const applySiteUiMap = (su) => {
-      if (!su || typeof su !== 'object') return;
-      window.portfolioSiteUi = su;
-      if (typeof window.updatePricingWidgetUI === 'function') window.updatePricingWidgetUI();
-      const th = document.querySelector('.pricing-toast-hi');
-      const te = document.querySelector('.pricing-toast-en');
-      if (th && su.toastTitle) th.textContent = String(su.toastTitle).trim();
-      if (te && su.toastSub) te.textContent = String(su.toastSub).trim();
-      if (su.pricingCta) {
-        document.querySelectorAll('.pricing-cta-btn').forEach(btn => {
-          btn.textContent = String(su.pricingCta).trim();
-        });
-      }
-      const nInp = document.getElementById('contact-name');
-      const mInp = document.getElementById('contact-message');
-      const selOpt = document.querySelector('#contact-service option[disabled]');
-      if (nInp && su.phName) nInp.setAttribute('placeholder', String(su.phName).trim());
-      if (mInp && su.phMsg) mInp.setAttribute('placeholder', String(su.phMsg).trim());
-      if (selOpt && su.phSelect) selOpt.textContent = String(su.phSelect).trim();
-      const addCs = document.getElementById('ve-add-cs-btn');
-      const csHdr = document.querySelector('.ve-cs-header');
-      if (addCs && su.addDropdownOpt) addCs.textContent = String(su.addDropdownOpt).trim();
-      if (csHdr && su.editDropdownHdr) csHdr.textContent = String(su.editDropdownHdr).trim();
-      try { window.portfolioSettings.site_ui_json = JSON.stringify(su); } catch (e) {}
-    };
-
-    const collectEditorUiMap = () => {
-      const txt = (sel) => (document.querySelector(sel)?.textContent || '').trim();
-      const ph = (sel) => (document.querySelector(sel)?.getAttribute('placeholder') || '').trim();
-      const vFields = document.querySelectorAll('#admin-tab-videos .admin-field');
-      const vLbl = (i) => {
-        const lbl = vFields[i]?.querySelector('label');
-        if (!lbl) return '';
-        const first = lbl.firstChild;
-        return (first && first.nodeType === 3 ? first.textContent : lbl.textContent || '').trim();
-      };
-      const vmHeads = document.querySelectorAll('#visual-media-modal .admin-box-title');
-      const vmTitle = (i) => {
-        const h = vmHeads[i];
-        if (!h) return '';
-        const first = h.firstChild;
-        return (first && first.nodeType === 3 ? first.textContent : h.textContent || '').trim();
-      };
-      const eu = window.portfolioEditorUi || {};
-      return {
-        liveLabel: txt('.visual-toolbar-brand > span:nth-child(2)'),
-        statusDefault: txt('#visual-edit-status-pill'),
-        btnAi: txt('#ve-open-ai-btn'),
-        btnVideos: txt('#ve-open-videos-btn'),
-        btnMedia: txt('#ve-open-media-btn'),
-        btnTheme: txt('#ve-open-theme-btn'),
-        btnLang: txt('#ve-open-lang-btn'),
-        btnCv: txt('#ve-open-cv-btn'),
-        btnReset: txt('#ve-reset-saved-btn'),
-        btnSave: txt('#ve-save-publish-btn'),
-        btnExit: txt('#ve-exit-btn'),
-        lockLabel: eu.lockLabel || 'Pricing Lock',
-        themeTitle: txt('#visual-theme-picker .vip-header span'),
-        langTag: txt('#visual-lang-modal .section-tag'),
-        langTitle: txt('#visual-lang-modal .modal-title'),
-        langSelectLbl: (document.querySelector('#visual-lang-modal label[for="ve-site-lang-select"]')?.firstChild?.textContent || 'Select Language').trim(),
-        langSelectHint: txt('#visual-lang-modal .ve-size-hint'),
-        langBtn: txt('#ve-translate-site-btn'),
-        langNote: txt('#visual-lang-modal .ve-lang-note'),
-        mediaTag: txt('#visual-media-modal .section-tag'),
-        mediaTitle: txt('#visual-media-modal .modal-title'),
-        mediaApply: txt('#vm-apply-btn'),
-        mediaAddSocial: txt('#vm-add-social-btn'),
-        mediaHeroH: vmTitle(0),
-        mediaSocialH: vmTitle(1),
-        mediaToolsH: vmTitle(2),
-        mediaSvcH: vmTitle(3),
-        mediaStatsH: vmTitle(4),
-        videosTag: txt('#admin-dev-modal .section-tag'),
-        videosTitle: txt('#admin-dev-modal .modal-title'),
-        videosBadge: txt('#admin-mode-badge'),
-        videosTab: (document.querySelector('.admin-tab-btn')?.firstChild?.textContent || '🎬 Videos Manager (').replace(/\($/, '').trim(),
-        videosFormTitle: txt('#admin-video-form-title'),
-        videosListTitle: txt('#admin-tab-videos .admin-card-box:last-child .admin-box-title'),
-        videosAdd: txt('#admin-add-video-btn'),
-        videosCancel: txt('#admin-cancel-edit-btn'),
-        videosSave: txt('#admin-save-all-btn'),
-        lblYt: vLbl(0),
-        lblTitle: vLbl(1),
-        lblTitleHint: vFields[1]?.querySelector('.ve-size-hint')?.textContent?.trim() || 'Blank = Auto',
-        lblPlacement: vLbl(2),
-        lblBadge: vLbl(3),
-        lblThumb: vLbl(4),
-        lblCats: vLbl(5),
-        lblDesc: vLbl(6),
-        lblTags: vLbl(7),
-        phTitle: ph('#admin-new-title'),
-        phBadge: ph('#admin-new-badge'),
-        phThumb: ph('#admin-new-thumb'),
-        phDesc: ph('#admin-new-desc'),
-        phTags: ph('#admin-new-tags'),
-        btnUpload: (document.querySelector('#admin-tab-videos .ve-upload-btn')?.textContent || '📤 Upload').trim(),
-        optAllOnly: eu.optAllOnly || 'All Only',
-        optCarousel: eu.optCarousel || 'Carousel + All',
-        optHero: eu.optHero || 'Hero Showreel',
-        rowEdit: eu.rowEdit || '✏️ Edit',
-        rowDelete: eu.rowDelete || 'Delete',
-        cvTag: txt('#visual-cv-modal .section-tag'),
-        cvTitle: txt('#visual-cv-modal .modal-title'),
-        cvPdf: txt('#cv-download-pdf-btn'),
-        cvDocx: txt('#cv-download-docx-btn'),
-        cvHint: txt('#visual-cv-modal .cv-export-hint'),
-        cvPreviewLbl: txt('#visual-cv-modal .cv-preview-label'),
-        cvDetailsH: txt('#visual-cv-modal .cv-controls-panel .admin-card-box:first-child .admin-box-title'),
-        cvSectionsH: txt('#visual-cv-modal .cv-controls-panel .admin-card-box:nth-child(2) .admin-box-title')
-      };
-    };
-
-    const applyEditorUiMap = (eu) => {
-      if (!eu || typeof eu !== 'object') return;
-      const setS = (sel, val) => {
-        const el = document.querySelector(sel);
-        if (el && val) el.textContent = String(val).trim();
-      };
-      const setPh = (sel, val) => {
-        const el = document.querySelector(sel);
-        if (el && val) el.setAttribute('placeholder', String(val).trim());
-      };
-      setS('.visual-toolbar-brand > span:nth-child(2)', eu.liveLabel);
-      setS('#visual-edit-status-pill', eu.statusDefault);
-      setS('#ve-open-ai-btn', eu.btnAi);
-      setS('#ve-open-videos-btn', eu.btnVideos);
-      setS('#ve-open-media-btn', eu.btnMedia);
-      setS('#ve-open-theme-btn', eu.btnTheme);
-      setS('#ve-open-lang-btn', eu.btnLang);
-      setS('#ve-open-cv-btn', eu.btnCv);
-      setS('#ve-reset-saved-btn', eu.btnReset);
-      setS('#ve-save-publish-btn', eu.btnSave);
-      setS('#ve-exit-btn', eu.btnExit);
-      setS('#visual-theme-picker .vip-header span', eu.themeTitle);
-      setS('#visual-lang-modal .section-tag', eu.langTag);
-      setS('#visual-lang-modal .modal-title', eu.langTitle);
-      const langLbl = document.querySelector('#visual-lang-modal label[for="ve-site-lang-select"]');
-      if (langLbl && eu.langSelectLbl && langLbl.firstChild) langLbl.firstChild.textContent = `${String(eu.langSelectLbl).trim()} `;
-      setS('#visual-lang-modal .ve-size-hint', eu.langSelectHint);
-      setS('#ve-translate-site-btn', eu.langBtn);
-      setS('#visual-lang-modal .ve-lang-note', eu.langNote);
-      setS('#visual-media-modal .section-tag', eu.mediaTag);
-      setS('#visual-media-modal .modal-title', eu.mediaTitle);
-      setS('#vm-apply-btn', eu.mediaApply);
-      setS('#vm-add-social-btn', eu.mediaAddSocial);
-      const vmHeads = document.querySelectorAll('#visual-media-modal .admin-box-title');
-      const setFirstText = (el, val) => {
-        if (!el || !val) return;
-        const first = el.firstChild;
-        if (first && first.nodeType === 3) first.textContent = `${String(val).trim()} `;
-        else el.textContent = String(val).trim();
-      };
-      setFirstText(vmHeads[0], eu.mediaHeroH);
-      setFirstText(vmHeads[1], eu.mediaSocialH);
-      setFirstText(vmHeads[2], eu.mediaToolsH);
-      setFirstText(vmHeads[3], eu.mediaSvcH);
-      setFirstText(vmHeads[4], eu.mediaStatsH);
-      setS('#admin-dev-modal .section-tag', eu.videosTag);
-      setS('#admin-dev-modal .modal-title', eu.videosTitle);
-      setS('#admin-mode-badge', eu.videosBadge);
-      const tabBtn = document.querySelector('.admin-tab-btn');
-      if (tabBtn && eu.videosTab && tabBtn.firstChild) tabBtn.firstChild.textContent = `${String(eu.videosTab).trim()} (`;
-      setS('#admin-video-form-title', eu.videosFormTitle);
-      setS('#admin-tab-videos .admin-card-box:last-child .admin-box-title', eu.videosListTitle);
-      setS('#admin-add-video-btn', eu.videosAdd);
-      setS('#admin-cancel-edit-btn', eu.videosCancel);
-      setS('#admin-save-all-btn', eu.videosSave);
-      const vFields = document.querySelectorAll('#admin-tab-videos .admin-field');
-      const setLbl = (i, val) => {
-        const lbl = vFields[i]?.querySelector('label');
-        if (!lbl || !val) return;
-        const first = lbl.firstChild;
-        if (first && first.nodeType === 3) first.textContent = `${String(val).trim()} `;
-      };
-      setLbl(0, eu.lblYt);
-      setLbl(1, eu.lblTitle);
-      if (vFields[1]?.querySelector('.ve-size-hint') && eu.lblTitleHint) {
-        vFields[1].querySelector('.ve-size-hint').textContent = String(eu.lblTitleHint).trim();
-      }
-      setLbl(2, eu.lblPlacement);
-      setLbl(3, eu.lblBadge);
-      setLbl(4, eu.lblThumb);
-      setLbl(5, eu.lblCats);
-      setLbl(6, eu.lblDesc);
-      setLbl(7, eu.lblTags);
-      setPh('#admin-new-title', eu.phTitle);
-      setPh('#admin-new-badge', eu.phBadge);
-      setPh('#admin-new-thumb', eu.phThumb);
-      setPh('#admin-new-desc', eu.phDesc);
-      setPh('#admin-new-tags', eu.phTags);
-      if (eu.btnUpload) {
-        document.querySelectorAll('#admin-tab-videos .ve-upload-btn').forEach(b => { b.textContent = String(eu.btnUpload).trim(); });
-      }
-      const pSel = document.getElementById('admin-new-placement');
-      if (pSel && pSel.options.length >= 3) {
-        if (eu.optAllOnly) pSel.options[0].textContent = String(eu.optAllOnly).trim();
-        if (eu.optCarousel) pSel.options[1].textContent = String(eu.optCarousel).trim();
-        if (eu.optHero) pSel.options[2].textContent = String(eu.optHero).trim();
-      }
-      setS('#visual-cv-modal .section-tag', eu.cvTag);
-      setS('#visual-cv-modal .modal-title', eu.cvTitle);
-      setS('#cv-download-pdf-btn', eu.cvPdf);
-      setS('#cv-download-docx-btn', eu.cvDocx);
-      setS('#visual-cv-modal .cv-export-hint', eu.cvHint);
-      setS('#visual-cv-modal .cv-preview-label', eu.cvPreviewLbl);
-      setS('#visual-cv-modal .cv-controls-panel .admin-card-box:first-child .admin-box-title', eu.cvDetailsH);
-      setS('#visual-cv-modal .cv-controls-panel .admin-card-box:nth-child(2) .admin-box-title', eu.cvSectionsH);
-      if (eu.lockLabel && veToggleLockBtn && veToggleLockBtn.firstChild && veToggleLockBtn.firstChild.nodeType === 3) {
-        const isOff = window.pricingLockRequired === false;
-        veToggleLockBtn.firstChild.textContent = `${isOff ? '🔓' : '🔒'} ${String(eu.lockLabel).trim()}: `;
-      }
-      window.portfolioEditorUi = eu;
-      if (typeof renderAdminVideosList === 'function' && Array.isArray(draftProjects) && draftProjects.length > 0) {
-        renderAdminVideosList();
-      }
-      try { window.portfolioSettings.editor_ui_json = JSON.stringify(eu); } catch (e) {}
-    };
-
-    const collectTranslatablePayload = () => {
-      const settingsMap = {};
-      document.querySelectorAll('[data-setting]').forEach(el => {
-        if (el.closest('#admin-dev-modal') || el.closest('#visual-media-modal') || el.closest('#visual-cv-modal') || el.closest('#visual-ai-modal') || el.closest('#visual-lang-modal')) return;
-        const k = el.getAttribute('data-setting');
-        if (!k || k.startsWith('dyn_') || k.endsWith('_json') || k.endsWith('_price') || /^tech\d+_/.test(k) || LOCKED_KEYS.has(k)) return;
-        if (k === 'contact_email_val' || k === 'contact_phone_val' || k === 'experience_years' || k === 'subscribers' || k === 'total_views' || k === 'stat3_val' || k === 'client_satisfaction' || k === 'site_language' || k === 'site_theme' || k === 'pricing_locked') return;
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (!txt) return;
-        // Translate brand/hero/about name ONLY if still a generic demo placeholder!
-        if (['brand_first', 'brand_last', 'hero_first_name', 'hero_last_name', 'about_name_val'].includes(k)) {
-          if (!DEMO_PLACEHOLDER_WORDS.has(txt.toLowerCase())) return;
-        }
-        if (!settingsMap[k]) settingsMap[k] = txt;
-      });
-
-      return {
-        settings: settingsMap,
-        services: (window.portfolioServices || []).map(s => ({ title: s.title || '', desc: s.desc || '' })),
-        statsLabels: (window.portfolioStats || []).map(s => s.label || ''),
-        categories: (window.portfolioCategories || []).map(c => c.label || ''),
-        faqs: (window.portfolioFaqs || []).map(f => ({ q: f.q || '', a: f.a || '' })),
-        timeline: (window.portfolioTimeline || []).map(t => ({ title: t.title || '', desc: t.desc || '' })),
-        pricing: (window.portfolioPricingPackages || []).map(p => ({
-          title: p.title || '',
-          desc: p.desc || '',
-          rows: (p.rows || []).map(r => ({ label: r.label || '', sub: r.sub || '' }))
-        })),
-        contactServices: Array.isArray(window.portfolioContactServices) ? window.portfolioContactServices.slice() : [],
-        toolsNames: (window.portfolioTools || []).map(t => t.name || ''),
-        projects: (window.projectsData || []).map(p => ({
-          title: p.title || '',
-          category: p.category || '',
-          description: p.description || '',
-          tags: Array.isArray(p.tags) ? p.tags.slice() : []
-        })),
-        aiUi: collectAiUiMap(),
-        siteUi: collectSiteUiMap(),
-        editorUi: collectEditorUiMap()
-      };
-    };
-
-    const applyTranslatedPayload = (tr, targetLang) => {
-      if (!tr || typeof tr !== 'object') return;
-      if (tr.settings && typeof tr.settings === 'object') {
-        Object.keys(tr.settings).forEach(k => {
-          if (LOCKED_KEYS.has(k) || k === 'contact_email_val' || k === 'contact_phone_val' || k === 'site_language' || k === 'site_theme' || k === 'pricing_locked') return;
-          const val = String(tr.settings[k] || '').trim();
-          if (!val) return;
-          window.portfolioSettings[k] = val;
-          document.querySelectorAll(`[data-setting="${k}"]`).forEach(el => {
-            el.textContent = val;
-          });
-        });
-      }
-      if (Array.isArray(tr.services) && window.portfolioServices) {
-        tr.services.forEach((s, i) => {
-          if (!window.portfolioServices[i]) return;
-          if (s && s.title) window.portfolioServices[i].title = String(s.title).trim();
-          if (s && s.desc) window.portfolioServices[i].desc = String(s.desc).trim();
-        });
-        renderServicesGrid();
-      }
-      if (Array.isArray(tr.statsLabels) && window.portfolioStats) {
-        tr.statsLabels.forEach((lbl, i) => {
-          if (window.portfolioStats[i] && lbl) window.portfolioStats[i].label = String(lbl).trim();
-        });
-        renderStatsBar();
-      }
-      if (Array.isArray(tr.categories) && window.portfolioCategories) {
-        tr.categories.forEach((lbl, i) => {
-          if (window.portfolioCategories[i] && lbl) window.portfolioCategories[i].label = String(lbl).trim();
-        });
-        renderFilterTabsAndVideoCheckboxes();
-      }
-      if (Array.isArray(tr.faqs) && window.portfolioFaqs) {
-        tr.faqs.forEach((f, i) => {
-          if (!window.portfolioFaqs[i]) return;
-          if (f && f.q) window.portfolioFaqs[i].q = String(f.q).trim();
-          if (f && f.a) window.portfolioFaqs[i].a = String(f.a).trim();
-        });
-        renderFaqAccordion();
-      }
-      if (Array.isArray(tr.timeline) && window.portfolioTimeline) {
-        tr.timeline.forEach((t, i) => {
-          if (!window.portfolioTimeline[i]) return;
-          if (t && t.title) window.portfolioTimeline[i].title = String(t.title).trim();
-          if (t && t.desc) window.portfolioTimeline[i].desc = String(t.desc).trim();
-        });
-        renderTimelineItems();
-      }
-      if (Array.isArray(tr.pricing) && window.portfolioPricingPackages) {
-        tr.pricing.forEach((p, i) => {
-          const dest = window.portfolioPricingPackages[i];
-          if (!dest || !p) return;
-          if (p.title) dest.title = String(p.title).trim();
-          if (p.desc) dest.desc = String(p.desc).trim();
-          if (Array.isArray(p.rows) && Array.isArray(dest.rows)) {
-            p.rows.forEach((r, rIdx) => {
-              if (!dest.rows[rIdx] || !r) return;
-              if (r.label) dest.rows[rIdx].label = String(r.label).trim();
-              if (r.sub) dest.rows[rIdx].sub = String(r.sub).trim();
-            });
-          }
-        });
-        renderPricingGrid();
-      }
-      if (Array.isArray(tr.contactServices) && tr.contactServices.length > 0) {
-        window.portfolioContactServices = tr.contactServices.map(s => String(s || '').trim()).filter(Boolean);
-        renderContactServicesSelectAndEditor();
-      }
-      if (Array.isArray(tr.toolsNames) && window.portfolioTools) {
-        tr.toolsNames.forEach((nm, i) => {
-          if (window.portfolioTools[i] && nm) window.portfolioTools[i].name = String(nm).trim();
-        });
-        renderTechGrid();
-      }
-      if (Array.isArray(tr.projects) && Array.isArray(window.projectsData)) {
-        tr.projects.forEach((tp, i) => {
-          const dest = window.projectsData[i];
-          if (!dest || !tp) return;
-          if (tp.title) dest.title = String(tp.title).trim();
-          if (tp.category) dest.category = String(tp.category).trim();
-          if (tp.description) dest.description = String(tp.description).trim();
-          if (Array.isArray(tp.tags) && tp.tags.length > 0) {
-            dest.tags = tp.tags.map(tg => String(tg || '').trim()).filter(Boolean);
-          }
-        });
-        renderAllProjects(window.projectsData);
-        if (modal && modal.classList.contains('active') && dashboardView && dashboardView.style.display !== 'none') {
-          draftProjects = deepClone(window.projectsData);
-          if (typeof renderAdminVideosList === 'function') renderAdminVideosList();
-        }
-      }
-      if (tr.aiUi && typeof tr.aiUi === 'object') {
-        applyAiUiMap(tr.aiUi);
-      }
-      if (tr.siteUi && typeof tr.siteUi === 'object') {
-        applySiteUiMap(tr.siteUi);
-      }
-      if (tr.editorUi && typeof tr.editorUi === 'object') {
-        applyEditorUiMap(tr.editorUi);
-      }
-
-      window.portfolioSettings.site_language = targetLang;
-      syncDynamicJsonIntoSettings();
-      pushHistorySnapshot();
-    };
-
-    if (veLangBtn) veLangBtn.addEventListener('click', openLangModal);
-    window.applyAiUiMap = applyAiUiMap;
-    window.applySiteUiMap = applySiteUiMap;
-    window.applyEditorUiMap = applyEditorUiMap;
-    if (window.portfolioSettings && window.portfolioSettings.ai_ui_json) {
-      try { applyAiUiMap(JSON.parse(window.portfolioSettings.ai_ui_json)); } catch (e) {}
-    }
-    if (window.portfolioSettings && window.portfolioSettings.site_ui_json) {
-      try { applySiteUiMap(JSON.parse(window.portfolioSettings.site_ui_json)); } catch (e) {}
-    }
-    if (window.portfolioSettings && window.portfolioSettings.editor_ui_json) {
-      try { applyEditorUiMap(JSON.parse(window.portfolioSettings.editor_ui_json)); } catch (e) {}
-    }
-    if (closeLangBtn) closeLangBtn.addEventListener('click', closeLangModal);
-    if (langModal) {
-      langModal.addEventListener('click', (e) => {
-        if (e.target === langModal) closeLangModal();
-      });
-    }
-    if (translateSiteBtn) {
-      translateSiteBtn.addEventListener('click', () => {
-        if (!hasLiveBackend() || !sessionPassword) {
-          setLangStatus('Connect Apps Script backend & unlock first.', true);
-          return;
-        }
-        const targetLang = (siteLangSelect && siteLangSelect.value) || 'English';
-        const payload = collectTranslatablePayload();
-        const prevHtml = translateSiteBtn.innerHTML;
-        translateSiteBtn.disabled = true;
-        translateSiteBtn.innerHTML = '<span class="btn-inline-spinner"></span>Translating...';
-        setLangStatus(`Translating entire website into ${targetLang}...`);
-
-        fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'translateSite',
-            password: sessionPassword,
-            targetLang,
-            payload
-          })
-        })
-          .then(res => res.json())
-          .then(data => {
-            if (data && data.ok && data.translated) {
-              applyTranslatedPayload(data.translated, targetLang);
-              closeLangModal();
-              setVisualStatus(`Website translated to ${targetLang} — click SAVE & PUBLISH 💾`);
-              showVisualToast(`🌐 Translated to ${targetLang}! (Ctrl+Z to undo)`);
-            } else {
-              setLangStatus((data && data.error) || 'Add translateSite block in Apps Script Code.gs.', true);
-            }
-          })
-          .catch(() => {
-            setLangStatus('Network error calling Apps Script.', true);
-          })
-          .finally(() => {
-            translateSiteBtn.disabled = false;
-            translateSiteBtn.innerHTML = prevHtml;
-          });
-      });
-    }
-
     if (veToggleLockBtn) {
       veToggleLockBtn.addEventListener('click', () => {
         const nextLocked = window.pricingLockRequired === false ? 'Yes' : 'No';
         applyPortfolioSettings({ pricing_locked: nextLocked });
-        pushHistorySnapshot();
-        setVisualStatus(nextLocked === 'Yes'
-          ? 'Pricing Lock: ON (watch 1 video to unlock) — click SAVE & PUBLISH 💾'
-          : 'Pricing Lock: OFF (direct access) — click SAVE & PUBLISH 💾');
+        setVisualStatus(`Pricing Lock set to "${nextLocked}" — click SAVE & PUBLISH 💾`);
       });
     }
 
     if (veSaveBtn) {
       veSaveBtn.addEventListener('click', () => {
-        if (mediaModal && mediaModal.classList.contains('active')) {
-          applyVisualMediaChanges(true);
-        }
-        if (modal && modal.classList.contains('active') && sessionPassword && dashboardView && dashboardView.style.display !== 'none' && Array.isArray(draftProjects)) {
-          window.projectsData = draftProjects.map(item => Object.assign({}, item));
-          renderAllProjects(window.projectsData);
-        }
         const currentSettings = collectAllVisualSettings();
         const currentProjects = (window.projectsData || defaultProjectsData).map(item => Object.assign({}, item));
         publishPortfolioChanges(currentProjects, currentSettings, (msg, isErr) => {
@@ -6634,16 +5150,7 @@
       }
 
       const unlockBtn = document.getElementById('admin-unlock-btn');
-      const prevBtnHtml = unlockBtn ? unlockBtn.innerHTML : 'UNLOCK DEVELOPER MODE 🚀';
-      if (unlockBtn) {
-        unlockBtn.disabled = true;
-        unlockBtn.innerHTML = '<span class="btn-inline-spinner"></span>Verifying password...';
-      }
-      if (passInput) passInput.disabled = true;
-      if (loginError) {
-        loginError.className = 'admin-login-status';
-        loginError.textContent = 'Checking password, please wait...';
-      }
+      if (unlockBtn) unlockBtn.disabled = true;
 
       fetch(PORTFOLIO_SHEET_CONFIG.adminWebAppUrl.trim(), {
         method: 'POST',
@@ -6653,32 +5160,17 @@
         .then(res => res.json())
         .then(data => {
           if (data && data.ok) {
-            if (loginError) {
-              loginError.className = 'admin-login-status';
-              loginError.textContent = 'Unlocked! Loading Live Edit Mode...';
-            }
             sessionPassword = entered;
             enterVisualEditMode();
           } else if (loginError) {
-            loginError.className = 'admin-error-msg';
             loginError.textContent = (data && data.error) || 'Incorrect password.';
           }
         })
         .catch(() => {
-          if (loginError) {
-            loginError.className = 'admin-error-msg';
-            loginError.textContent = 'Could not connect to Apps Script backend.';
-          }
+          if (loginError) loginError.textContent = 'Could not connect to Apps Script backend.';
         })
         .finally(() => {
-          if (unlockBtn) {
-            unlockBtn.disabled = false;
-            unlockBtn.innerHTML = prevBtnHtml;
-          }
-          if (passInput) {
-            passInput.disabled = false;
-            if (!sessionPassword) passInput.focus();
-          }
+          if (unlockBtn) unlockBtn.disabled = false;
         });
     });
 
@@ -6880,7 +5372,7 @@
       }, isMobile ? 550 : 950);
     }
 
-    // 2. Smooth One-Time Number Count-Up (works with 50K+, 10M+, 3+, 100%, decimals, etc.)
+    // 2. Smooth One-Time Number Count-Up (works with 321K+, 118M+, 4+, 100%, decimals, etc.)
     function animateStatCounter(el) {
       if (!el || el.dataset.counted || document.body.classList.contains('is-visual-edit-mode')) return;
       const originalText = (el.textContent || '').trim();
@@ -6927,7 +5419,7 @@
       }
     }
 
-    if ('IntersectionObserver' in window && !isLowEnd) {
+    if ('IntersectionObserver' in window) {
       revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
@@ -6939,117 +5431,89 @@
             if (valEl) animateStatCounter(valEl);
           }
         });
-      }, { threshold: 0.01, rootMargin: '120px 0px 120px 0px' });
+      }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
     }
 
-    let initialRevealBootDone = false;
-
-    function collectAndObserveTargets(instantReveal) {
-      const forceShowNow = Boolean(instantReveal || initialRevealBootDone || isLowEnd);
-      const applyReveal = (el, dirClass, delayMs) => {
-        if (!el) return;
-        if (forceShowNow) {
-          el.dataset.revealTagged = '1';
-          el.classList.add('is-revealed', 'reveal-done');
-          if (el.classList.contains('stat-item')) {
-            const valEl = el.querySelector('.stat-val');
-            if (valEl && !isLowEnd) animateStatCounter(valEl);
-          }
-          return;
-        }
-        tagReveal(el, dirClass, delayMs);
-        observeEl(el);
-      };
-
+    function collectAndObserveTargets() {
       document.querySelectorAll('#main-content .section-header').forEach(el => {
-        applyReveal(el, 'reveal-up', 0);
+        tagReveal(el, 'reveal-up', 0);
+        observeEl(el);
       });
 
-      // Pricing card: plays on scroll on mobile (below the fold) and immediately on desktop (above the fold)
+      // Home Pricing card: pure one-time CSS transition (zero keyframe swap, zero end-frame pop/jump!)
       const pricingWidgetEl = document.getElementById('hero-pricing-widget');
       if (pricingWidgetEl && !pricingWidgetEl.dataset.revealTagged) {
         pricingWidgetEl.dataset.revealTagged = '1';
-        pricingWidgetEl.classList.add('hero-anim', 'hero-fx-hud');
-        pricingWidgetEl.style.setProperty('--hero-dur', '980ms');
-        pricingWidgetEl.style.setProperty('--hero-delay', '120ms');
-        const playPricingOnce = () => {
-          if (pricingWidgetEl.classList.contains('is-playing') || pricingWidgetEl.classList.contains('reveal-done')) return;
-          pricingWidgetEl.classList.add('is-playing');
-          setTimeout(() => {
-            pricingWidgetEl.classList.add('reveal-done');
-            pricingWidgetEl.classList.remove('is-playing');
-            pricingWidgetEl.style.removeProperty('--hero-dur');
-            pricingWidgetEl.style.removeProperty('--hero-delay');
-          }, 1200);
+        pricingWidgetEl.classList.add('pw-reveal');
+        const revealPricingSmooth = () => {
+          pricingWidgetEl.classList.add('is-visible');
         };
         if ('IntersectionObserver' in window) {
           runAfterPreloader.push(() => {
             const pwObs = new IntersectionObserver((entries) => {
               if (entries.some(en => en.isIntersecting)) {
                 pwObs.disconnect();
-                playPricingOnce();
+                requestAnimationFrame(revealPricingSmooth);
               }
-            }, { threshold: 0.15 });
+            }, { threshold: 0.12 });
             pwObs.observe(pricingWidgetEl);
           });
         } else {
-          runAfterPreloader.push(playPricingOnce);
+          runAfterPreloader.push(revealPricingSmooth);
         }
       }
 
       // Animate outer carousel wrapper once on scroll — leaves .carousel-card & loop JS 100% untouched!
       const carouselWrapEl = document.querySelector('#projects .carousel-wrapper');
       if (carouselWrapEl) {
-        applyReveal(carouselWrapEl, 'reveal-up', 80);
+        tagReveal(carouselWrapEl, 'reveal-up', 80);
+        observeEl(carouselWrapEl);
       }
 
       document.querySelectorAll('#services .service-card').forEach((el, i) => {
-        applyReveal(el, 'reveal-up', Math.min(i, 5) * 65);
+        tagReveal(el, 'reveal-up', Math.min(i, 5) * 65);
+        observeEl(el);
       });
 
       document.querySelectorAll('#skills .tech-card').forEach((el, i) => {
-        applyReveal(el, 'reveal-up', Math.min(i, 7) * 45);
+        tagReveal(el, 'reveal-up', Math.min(i, 7) * 45);
+        observeEl(el);
       });
 
       document.querySelectorAll('#stats .stat-item').forEach((el, i) => {
-        applyReveal(el, 'reveal-up', Math.min(i, 5) * 65);
+        tagReveal(el, 'reveal-up', Math.min(i, 5) * 65);
+        observeEl(el);
       });
 
       const aboutLeft = document.querySelector('#about .about-left');
       if (aboutLeft) {
-        applyReveal(aboutLeft, 'reveal-left', 0);
+        tagReveal(aboutLeft, 'reveal-left', 0);
+        observeEl(aboutLeft);
       }
       document.querySelectorAll('#about .info-card').forEach((el, i) => {
-        applyReveal(el, 'reveal-right', Math.min(i, 5) * 55);
+        tagReveal(el, 'reveal-right', Math.min(i, 5) * 55);
+        observeEl(el);
       });
 
       const contactInfo = document.querySelector('#contact .contact-info');
       if (contactInfo) {
-        applyReveal(contactInfo, 'reveal-left', 0);
+        tagReveal(contactInfo, 'reveal-left', 0);
+        observeEl(contactInfo);
       }
       const contactFormBox = document.querySelector('#contact .contact-form-box');
       if (contactFormBox) {
-        applyReveal(contactFormBox, 'reveal-right', 90);
+        tagReveal(contactFormBox, 'reveal-right', 90);
+        observeEl(contactFormBox);
       }
 
       document.querySelectorAll('.footer-grid > *').forEach((el, i) => {
-        applyReveal(el, 'reveal-up', i * 70);
+        tagReveal(el, 'reveal-up', i * 70);
+        observeEl(el);
       });
     }
 
     window.refreshRevealTargets = collectAndObserveTargets;
-    collectAndObserveTargets(false);
-    initialRevealBootDone = true;
-
-    // Failsafe: guarantee zero elements ever stay stuck at opacity: 0 on slow devices
-    setTimeout(() => {
-      document.querySelectorAll('.reveal-item:not(.is-revealed), .reveal-soft:not(.is-revealed)').forEach(el => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 1.35) {
-          markRevealed(el);
-        }
-      });
-    }, 1200);
+    collectAndObserveTargets();
   }
 
   let setupExecuted = false;
